@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Form Pemesanan Kaos AFC • PO Resmi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <main class="container">
+    <!-- HERO BANNER -->
+    <header class="hero-card">
+      <div class="hero-pattern" aria-hidden="true"></div>
+      <div class="hero-top-row">
+        <span class="badge badge-gold">
+          <span class="pulse-dot"></span>
+          PRE-ORDER RESMI • 1 MINGGU
+        </span>
+        <span class="badge badge-glass">Estimasi Cetak: 100 Pcs</span>
+      </div>
+
+      <div class="hero-content">
+        <div class="hero-brand">
+          <div class="crest-logo" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path
+                d="M32 4L56 13V30C56 45.5 45.5 55.8 32 60C18.5 55.8 8 45.5 8 30V13L32 4Z"
+                fill="url(#crestGrad)"
+                stroke="#FCD34D"
+                stroke-width="2.5"
+              />
+              <circle cx="32" cy="30" r="13" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" />
+              <text
+                x="32"
+                y="35"
+                text-anchor="middle"
+                fill="#FFFFFF"
+                font-family="Bebas Neue, sans-serif"
+                font-size="18"
+                letter-spacing="1.5"
+              >
+                AFC
+              </text>
+              <defs>
+                <linearGradient id="crestGrad" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#059669" />
+                  <stop offset="1" stop-color="#022C22" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div>
+            <p class="bismillah">Bismillahirrahmanirrahim..</p>
+            <h1>FORM PEMESANAN KAOS AFC</h1>
+            <p class="hero-subtitle">
+              Bagi para Ayah &amp; Santri yang ingin memesan kaos bola AFC (Lengan Pendek),
+              silakan lengkapi data pesanan di bawah ini sebelum PO ditutup.
+            </p>
+          </div>
+        </div>
+
+        <div class="hero-meta-grid">
+          <div class="meta-box">
+            <span class="meta-label">Harga Kaos</span>
+            <strong class="meta-value">Rp 70.000 <small>/ pcs</small></strong>
+            <span class="meta-note">Bisa DP minimal Rp 35.000</span>
+          </div>
+
+          <div class="meta-box">
+            <span class="meta-label">Model &amp; Ukuran</span>
+            <strong class="meta-value">Lengan Pendek</strong>
+            <span class="meta-note">Dewasa (S–XXXL) &amp; Anak/Kids</span>
+          </div>
+
+          <div class="meta-box countdown-box">
+            <span class="meta-label">Penutupan PO Tanggal 25</span>
+            <div class="countdown-timer" id="countdownTimer" aria-live="polite">
+              <div><span id="cdDays">00</span><small>Hari</small></div>
+              <div><span id="cdHours">00</span><small>Jam</small></div>
+              <div><span id="cdMins">00</span><small>Mnt</small></div>
+              <div><span id="cdSecs">00</span><small>Dtk</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quota-bar-wrap">
+          <div class="quota-labels">
+            <span>Target Produksi Batch Ini</span>
+            <strong>Estimasi nyetak 100 pcs</strong>
+          </div>
+          <div class="quota-track" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+            <div class="quota-fill"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <form id="orderForm" novalidate>
+      <div class="layout-grid">
+        <!-- LEFT COLUMN: FORM STEPS -->
+        <div class="form-column">
+          <!-- STEP 1: DATA PEMESAN -->
+          <section class="card" aria-labelledby="step1Title">
+            <div class="card-header">
+              <span class="step-num">1</span>
+              <div>
+                <h2 id="step1Title">Data Pemesan</h2>
+                <p>Identitas orang tua atau santri untuk koordinasi pengiriman kaos.</p>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="buyerName">Nama Pemesan <span class="req">*</span></label>
+              <input
+                type="text"
+                id="buyerName"
+                name="buyerName"
+                placeholder="Contoh: Pak Ahmad / Ananda Zaid"
+                required
+              />
+              <p class="field-error" id="err-buyerName"></p>
+            </div>
+
+            <div class="field-group">
+              <label>Kategori Pemesan <span class="req">*</span></label>
+              <div class="pill-radio-group" role="radiogroup" aria-label="Kategori Pemesan">
+                <label class="pill-radio">
+                  <input type="radio" name="buyerRole" value="Orang Tua / Ayah" checked />
+                  <span>Orang Tua / Ayah</span>
+                </label>
+                <label class="pill-radio">
+                  <input type="radio" name="buyerRole" value="Santri / Anak" />
+                  <span>Santri / Anak</span>
+                </label>
+                <label class="pill-radio">
+                  <input type="radio" name="buyerRole" value="Pengurus / Pelatih" />
+                  <span>Pengurus / Lainnya</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="buyerWa">No WhatsApp Aktif <span class="req">*</span></label>
+                <input
+                  type="tel"
+                  id="buyerWa"
+                  name="buyerWa"
+                  placeholder="081234567890"
+                  inputmode="tel"
+                  required
+                />
+                <p class="field-error" id="err-buyerWa"></p>
+              </div>
+
+              <div class="field-group">
+                <label for="buyerGroup">Kelas / Kelompok <span class="opt">(Opsional)</span></label>
+                <input
+                  type="text"
+                  id="buyerGroup"
+                  name="buyerGroup"
+                  placeholder="Misal: Kelas 1 / 2 / 3 atau Kelompok"
+                />
+              </div>
+            </div>
+          </section>
+
+          <!-- STEP 2: DETAIL PESANAN KAOS -->
+          <section class="card" aria-labelledby="step2Title">
+            <div class="card-header">
+              <span class="step-num">2</span>
+              <div>
+                <h2 id="step2Title">Detail Kaos, Size, Nama &amp; No Punggung</h2>
+                <p>Semua kaos model <strong>Lengan Pendek</strong>. Anda dapat memesan lebih dari 1 kaos (Dewasa &amp; Anak).</p>
+              </div>
+            </div>
+
+            <div id="jerseyItemsContainer" class="jersey-list">
+              <!-- Dynamic jersey cards injected by app.js -->
+            </div>
+
+            <button type="button" class="btn-add-jersey" id="addJerseyBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+              </svg>
+              Tambah Kaos Lain (Misal: Untuk Anak / Ayah)
+            </button>
+
+            <!-- SIZE CHART ACCORDION -->
+            <details class="size-chart-details">
+              <summary>
+                <span>Lihat Panduan Ukuran (Size Chart Dewasa &amp; Anak/Kids)</span>
+                <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </summary>
+              <div class="size-chart-body">
+                <div class="chart-table-wrap">
+                  <h4>Size Dewasa (Lengan Pendek)</h4>
+                  <table>
+                    <thead>
+                      <tr><th>Size</th><th>Lebar Dada</th><th>Panjang</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>S</td><td>48 cm</td><td>68 cm</td></tr>
+                      <tr><td>M</td><td>50 cm</td><td>70 cm</td></tr>
+                      <tr><td>L</td><td>52 cm</td><td>72 cm</td></tr>
+                      <tr><td>XL</td><td>54 cm</td><td>74 cm</td></tr>
+                      <tr><td>XXL</td><td>57 cm</td><td>77 cm</td></tr>
+                      <tr><td>XXXL</td><td>60 cm</td><td>80 cm</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="chart-table-wrap">
+                  <h4>Size Anak / Kids (Cek Kebutuhan)</h4>
+                  <table>
+                    <thead>
+                      <tr><th>Size</th><th>Perkiraan Usia</th><th>Lebar × Panjang</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>Kids XS</td><td>3–4 th</td><td>33 × 45 cm</td></tr>
+                      <tr><td>Kids S</td><td>5–6 th</td><td>36 × 49 cm</td></tr>
+                      <tr><td>Kids M</td><td>7–8 th</td><td>39 × 53 cm</td></tr>
+                      <tr><td>Kids L</td><td>9–10 th</td><td>42 × 57 cm</td></tr>
+                      <tr><td>Kids XL</td><td>11–12 th</td><td>45 × 61 cm</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <!-- STEP 3: PROGRAM & CATATAN KHUSUS -->
+          <section class="card" aria-labelledby="step3Title">
+            <div class="card-header">
+              <span class="step-num">3</span>
+              <div>
+                <h2 id="step3Title">Kebutuhan &amp; Catatan Khusus</h2>
+                <p>Pendataan kebutuhan ukuran anak, program investasi kurban, dan kuota khusus.</p>
+              </div>
+            </div>
+
+            <div class="special-options">
+              <label class="check-card">
+                <input type="checkbox" id="needKidsCheck" name="needKidsCheck" />
+                <div class="check-content">
+                  <strong>Cek Kebutuhan Size Kids / Anak</strong>
+                  <span>Tandai jika masih ragu ukuran kaos anak dan perlu dibantu ukur / dicek oleh panitia.</span>
+                </div>
+              </label>
+
+              <label class="check-card">
+                <input type="checkbox" id="investKurban" name="investKurban" />
+                <div class="check-content">
+                  <strong>Program Investasi Kurban</strong>
+                  <span>Centang jika berminat mendapatkan informasi / mendaftar program Investasi Kurban.</span>
+                </div>
+              </label>
+
+              <label class="check-card check-card-gold">
+                <input type="checkbox" id="specialCecep" name="specialCecep" />
+                <div class="check-content">
+                  <strong>Khusus Pak Cecep Taufik (Kuota Gratis / Explore)</strong>
+                  <span>Centang khusus jika pesanan ini termasuk jatah gratis Pak Cecep Taufik (akan diverifikasi panitia).</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="field-group" style="margin-top: 14px;">
+              <label for="orderNotes">Catatan Tambahan <span class="opt">(Opsional)</span></label>
+              <textarea
+                id="orderNotes"
+                name="orderNotes"
+                rows="2"
+                placeholder="Misal: Titip ambil saat latihan hari Ahad, atau request khusus lainnya..."
+              ></textarea>
+            </div>
+          </section>
+
+          <!-- STEP 4: PEMBAYARAN & BUKTI TF -->
+          <section class="card" aria-labelledby="step4Title">
+            <div class="card-header">
+              <span class="step-num">4</span>
+              <div>
+                <h2 id="step4Title">Pembayaran &amp; Upload Bukti Transfer</h2>
+                <p>Harga Rp 70.000/kaos (bisa lunas atau DP minimal Rp 35.000/kaos).</p>
+              </div>
+            </div>
+
+            <div id="freeNoticeBanner" class="free-notice hidden">
+              <strong>Mode Khusus Pak Cecep Taufik (Gratis) Aktif</strong> — Total tagihan disesuaikan menjadi Rp 0. Upload bukti transfer bersifat opsional.
+            </div>
+
+            <div id="paymentSectionContent">
+              <div class="field-group">
+                <label>Pilih Skema Pembayaran <span class="req">*</span></label>
+                <div class="payment-options-grid">
+                  <label class="pay-card">
+                    <input type="radio" name="payType" value="lunas" checked />
+                    <div class="pay-card-body">
+                      <span class="pay-title">Bayar Lunas (100%)</span>
+                      <strong class="pay-amount" id="optLunasPrice">Rp 70.000</strong>
+                      <small>Langsung lunas tanpa sisa tagihan</small>
+                    </div>
+                  </label>
+
+                  <label class="pay-card">
+                    <input type="radio" name="payType" value="dp" />
+                    <div class="pay-card-body">
+                      <span class="pay-title">DP Minimal (50%)</span>
+                      <strong class="pay-amount" id="optDpPrice">Rp 35.000</strong>
+                      <small id="optDpRem">Sisa Rp 35.000 saat kaos jadi</small>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- REKENING BILISTIWA -->
+              <div class="bank-box">
+                <div class="bank-info">
+                  <span class="bank-label">Transfer Pembayaran ke Rekening:</span>
+                  <div class="bank-name-row">
+                    <strong>BILISTIWA</strong>
+                    <span class="bank-pill">Official AFC</span>
+                  </div>
+                  <p class="bank-acc" id="bankAccountText">No. Rekening: Hubungi Panitia / Isi di Konfigurasi</p>
+                  <p class="bank-nominal">Nominal Transfer: <strong id="transferAmountText">Rp 70.000</strong></p>
+                </div>
+                <button type="button" class="btn-copy" id="copyNominalBtn">
+                  Salin Nominal
+                </button>
+              </div>
+
+              <!-- UPLOAD BUKTI TRANSFER -->
+              <div class="field-group" style="margin-top: 16px;">
+                <label for="transferProof">Upload Bukti Transfer (TF) <span class="req" id="proofReqMark">*</span></label>
+                <div class="upload-zone" id="uploadZone">
+                  <input
+                    type="file"
+                    id="transferProof"
+                    name="transferProof"
+                    accept="image/png,image/jpeg,image/jpg,image/webp,application/pdf"
+                  />
+                  <div class="upload-placeholder" id="uploadPlaceholder">
+                    <div class="upload-icon">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round" />
+                        <polyline points="17 8 12 3 7 8" stroke-linecap="round" stroke-linejoin="round" />
+                        <line x1="12" y1="3" x2="12" y2="15" stroke-linecap="round" />
+                      </svg>
+                    </div>
+                    <p><strong>Klik untuk pilih foto</strong> atau seret bukti TF ke sini</p>
+                    <small>Format: JPG, PNG, WEBP, atau PDF (maks. 5 MB)</small>
+                  </div>
+                  <div class="upload-preview hidden" id="uploadPreview">
+                    <img id="proofThumb" alt="Preview bukti transfer" />
+                    <div class="preview-meta">
+                      <strong id="proofFileName">bukti-tf.jpg</strong>
+                      <span id="proofFileSize">120 KB</span>
+                      <button type="button" class="btn-remove-file" id="removeProofBtn">Ganti / Hapus File</button>
+                    </div>
+                  </div>
+                </div>
+                <p class="field-error" id="err-transferProof"></p>
+              </div>
+            </div>
+          </section>
+
+          <div class="submit-bar-mobile">
+            <button type="submit" class="btn-submit">
+              <span>Kirim Pemesanan Kaos AFC</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE JERSEY PREVIEW & ORDER SUMMARY -->
+        <aside class="preview-column">
+          <div class="sticky-panel">
+            <!-- LIVE JERSEY BACK PREVIEW -->
+            <div class="card preview-card">
+              <div class="preview-header">
+                <span class="preview-badge">LIVE PREVIEW PUNGGUNG</span>
+                <span class="preview-item-label" id="previewItemLabel">Kaos #1 • Dewasa</span>
+              </div>
+
+              <div class="jersey-stage">
+                <svg class="jersey-svg" viewBox="0 0 320 340" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Preview Punggung Kaos AFC">
+                  <defs>
+                    <linearGradient id="jerseyBody" x1="160" y1="24" x2="160" y2="320" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#047857" />
+                      <stop offset="0.65" stop-color="#065F46" />
+                      <stop offset="1" stop-color="#022C22" />
+                    </linearGradient>
+                    <linearGradient id="goldTrim" x1="0" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#F59E0B" />
+                      <stop offset="0.5" stop-color="#FDE68A" />
+                      <stop offset="1" stop-color="#D97706" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- Short-sleeve Jersey Silhouette -->
+                  <path
+                    d="M112 34C124 44 140 49 160 49C180 49 196 44 208 34L236 42L298 92L269 144L238 122V312C238 318 233 322 227 322H93C87 322 82 318 82 312V122L51 144L22 92L84 42L112 34Z"
+                    fill="url(#jerseyBody)"
+                    stroke="#064E3B"
+                    stroke-width="3"
+                  />
+
+                  <!-- Subtle Vertical Pitch Stripes -->
+                  <g opacity="0.14">
+                    <rect x="104" y="45" width="18" height="275" fill="#000000" />
+                    <rect x="151" y="49" width="18" height="271" fill="#000000" />
+                    <rect x="198" y="45" width="18" height="275" fill="#000000" />
+                  </g>
+
+                  <!-- Gold Collar & Sleeve Cuffs (Short Sleeve) -->
+                  <path
+                    d="M112 34C124 45 140 50 160 50C180 50 196 45 208 34"
+                    stroke="url(#goldTrim)"
+                    stroke-width="6"
+                    stroke-linecap="round"
+                  />
+                  <path d="M24 94L53 142" stroke="url(#goldTrim)" stroke-width="6" stroke-linecap="round" />
+                  <path d="M296 94L267 142" stroke="url(#goldTrim)" stroke-width="6" stroke-linecap="round" />
+
+                  <!-- Small AFC Tag below collar -->
+                  <text
+                    x="160"
+                    y="76"
+                    text-anchor="middle"
+                    fill="#FCD34D"
+                    font-family="Plus Jakarta Sans, sans-serif"
+                    font-size="11"
+                    font-weight="800"
+                    letter-spacing="3"
+                  >
+                    AFC OFFICIAL
+                  </text>
+
+                  <!-- Player Name -->
+                  <text
+                    id="svgPlayerName"
+                    x="160"
+                    y="124"
+                    text-anchor="middle"
+                    fill="#FFFFFF"
+                    font-family="Bebas Neue, Impact, sans-serif"
+                    font-size="32"
+                    letter-spacing="2.5"
+                  >
+                    NAMA PUNGGUNG
+                  </text>
+
+                  <!-- Player Number -->
+                  <text
+                    id="svgPlayerNumber"
+                    x="160"
+                    y="246"
+                    text-anchor="middle"
+                    fill="#FDE68A"
+                    stroke="#022C22"
+                    stroke-width="3"
+                    font-family="Bebas Neue, Impact, sans-serif"
+                    font-size="136"
+                    letter-spacing="2"
+                  >
+                    10
+                  </text>
+                </svg>
+              </div>
+
+              <div class="preview-specs">
+                <div><span>Model:</span> <strong>Lengan Pendek</strong></div>
+                <div><span>Ukuran:</span> <strong id="previewSizeBadge">L (Dewasa)</strong></div>
+              </div>
+            </div>
+
+            <!-- LIVE ORDER SUMMARY CARD -->
+            <div class="card summary-card">
+              <h3>Ringkasan Pesanan</h3>
+              <ul class="summary-list" id="summaryList">
+                <!-- Populated dynamically -->
+              </ul>
+
+              <div class="summary-totals">
+                <div class="tot-row">
+                  <span>Total Harga (<span id="sumQty">1</span> kaos)</span>
+                  <strong id="sumTotal">Rp 70.000</strong>
+                </div>
+                <div class="tot-row highlight">
+                  <span id="sumPayLabel">Bayar Sekarang (Lunas)</span>
+                  <strong id="sumPayNow">Rp 70.000</strong>
+                </div>
+                <div class="tot-row muted hidden" id="sumRemRow">
+                  <span>Sisa Pelunasan</span>
+                  <span id="sumRemAmount">Rp 35.000</span>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-submit desktop-only">
+                <span>Kirim Pemesanan Kaos AFC</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <p class="submit-hint">
+                Setelah klik kirim, Anda mendapat struk pesanan dan tombol kirim otomatis ke WhatsApp panitia.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </form>
+
+    <footer class="footer">
+      <p>PO Kaos Bola AFC • Lengan Pendek • Estimasi Cetak 100 Pcs • Penutupan Tanggal 25</p>
+    </footer>
+  </main>
+
+  <!-- RECEIPT / CONFIRMATION MODAL -->
+  <div class="modal-backdrop hidden" id="receiptModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="success-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8">
+            <polyline points="20 6 9 17 4 12" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <span class="order-code" id="receiptCode">AFC-2026-001</span>
+          <h2 id="modalTitle">Pesanan Siap Dikirim!</h2>
+        </div>
+        <button type="button" class="btn-close-modal" id="closeModalBtn" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <div class="modal-body" id="receiptBody">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="modal-actions">
+        <a href="#" target="_blank" rel="noopener" class="btn-wa" id="sendWaBtn">
+          Kirim ke WhatsApp Panitia
+        </a>
+        <div class="modal-secondary-actions">
+          <button type="button" class="btn-outline" id="copyReceiptBtn">Salin Ringkasan</button>
+          <button type="button" class="btn-outline" id="printReceiptBtn">Cetak / Simpan PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
