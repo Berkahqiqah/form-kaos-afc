@@ -3,8 +3,7 @@
  * Ubah nilai di bawah ini sesuai nomor WA panitia & rekening Bilistiwa.
  */
 const CONFIG = {
-  unitPrice: 70000,
-  minDpPerItem: 35000,
+  unitPrice: 50000,
   bankName: "BILISTIWA",
   bankAccountNumber: "Isi Nomor Rekening Bilistiwa di app.js",
   adminWhatsApp: "", // Contoh: "6281234567890" (tanpa tanda + atau spasi)
@@ -12,8 +11,8 @@ const CONFIG = {
 };
 
 const SIZE_SETS = {
-  Dewasa: ["S", "M", "L", "XL", "XXL", "XXXL"],
-  "Anak / Kids": ["Kids XS", "Kids S", "Kids M", "Kids L", "Kids XL"],
+  Dewasa: ["XS", "S", "M", "L", "XL", "XXL"],
+  "Anak / Kids": ["Kids S", "Kids M", "Kids L", "Kids XL"],
 };
 
 const state = {
@@ -41,7 +40,6 @@ const els = {
   needKidsCheck: document.getElementById("needKidsCheck"),
   investKurban: document.getElementById("investKurban"),
   freeNoticeBanner: document.getElementById("freeNoticeBanner"),
-  paymentSectionContent: document.getElementById("paymentSectionContent"),
   proofReqMark: document.getElementById("proofReqMark"),
   bankAccountText: document.getElementById("bankAccountText"),
   transferAmountText: document.getElementById("transferAmountText"),
@@ -58,16 +56,17 @@ const els = {
   svgPlayerNumber: document.getElementById("svgPlayerNumber"),
   previewItemLabel: document.getElementById("previewItemLabel"),
   previewSizeBadge: document.getElementById("previewSizeBadge"),
+  tabLiveSvg: document.getElementById("tabLiveSvg"),
+  tabRealPhoto: document.getElementById("tabRealPhoto"),
+  stageLiveSvg: document.getElementById("stageLiveSvg"),
+  stageRealPhoto: document.getElementById("stageRealPhoto"),
   summaryList: document.getElementById("summaryList"),
   sumQty: document.getElementById("sumQty"),
   sumTotal: document.getElementById("sumTotal"),
   sumPayLabel: document.getElementById("sumPayLabel"),
   sumPayNow: document.getElementById("sumPayNow"),
-  sumRemRow: document.getElementById("sumRemRow"),
-  sumRemAmount: document.getElementById("sumRemAmount"),
   optLunasPrice: document.getElementById("optLunasPrice"),
-  optDpPrice: document.getElementById("optDpPrice"),
-  optDpRem: document.getElementById("optDpRem"),
+  fullPaySub: document.getElementById("fullPaySub"),
   receiptModal: document.getElementById("receiptModal"),
   receiptCode: document.getElementById("receiptCode"),
   receiptBody: document.getElementById("receiptBody"),
@@ -75,6 +74,10 @@ const els = {
   sendWaBtn: document.getElementById("sendWaBtn"),
   copyReceiptBtn: document.getElementById("copyReceiptBtn"),
   printReceiptBtn: document.getElementById("printReceiptBtn"),
+  zoomModal: document.getElementById("zoomModal"),
+  zoomTitle: document.getElementById("zoomTitle"),
+  zoomImg: document.getElementById("zoomImg"),
+  closeZoomBtn: document.getElementById("closeZoomBtn"),
   toast: document.getElementById("toast"),
 };
 
@@ -100,7 +103,7 @@ function showToast(message) {
   }, 2600);
 }
 
-/* COUNTDOWN TO TANGGAL 25 */
+/* COUNTDOWN TO 25 DESEMBER 2026 */
 function initCountdown() {
   const daysEl = document.getElementById("cdDays");
   const hoursEl = document.getElementById("cdHours");
@@ -152,7 +155,7 @@ function renderJerseys() {
     card.innerHTML = `
       <div class="jersey-item-top">
         <div class="jersey-item-title">
-          <span>Kaos #${index + 1}</span>
+          <span>Jersey #${index + 1}</span>
           <span class="sleeve-badge">Lengan Pendek</span>
         </div>
         <div class="jersey-actions">
@@ -194,7 +197,7 @@ function renderJerseys() {
             id="backName-${item.id}"
             data-field="backName"
             maxlength="16"
-            placeholder="${item.category === "Dewasa" ? "Misal: ABU ZAID" : "Misal: ZAID"}"
+            placeholder="${item.category === "Dewasa" ? "Misal: AYAH / ABU ZAID" : "Misal: ANAK / ZAID"}"
             value="${escapeHtml(item.backName)}"
           />
           <p class="field-error" id="err-backName-${item.id}"></p>
@@ -231,6 +234,7 @@ function renderJerseys() {
       const action = actionBtn.dataset.action;
       if (action === "preview") {
         state.activePreviewId = item.id;
+        switchPreviewTab("svg");
         renderJerseys();
         updateLivePreview();
       } else if (action === "remove") {
@@ -291,65 +295,53 @@ function updateActivePreviewHighlight() {
   });
 }
 
+function switchPreviewTab(tab) {
+  const showSvg = tab === "svg";
+  els.tabLiveSvg.classList.toggle("active", showSvg);
+  els.tabRealPhoto.classList.toggle("active", !showSvg);
+  els.tabLiveSvg.setAttribute("aria-selected", String(showSvg));
+  els.tabRealPhoto.setAttribute("aria-selected", String(!showSvg));
+  els.stageLiveSvg.classList.toggle("hidden", !showSvg);
+  els.stageRealPhoto.classList.toggle("hidden", showSvg);
+}
+
 function updateLivePreview() {
   const index = state.jerseys.findIndex((j) => j.id === state.activePreviewId);
   const item = state.jerseys[index] || state.jerseys[0];
   const displayIdx = index >= 0 ? index + 1 : 1;
 
-  const cleanName = item.backName.trim() || "NAMA PUNGGUNG";
+  const defaultName = item.category === "Dewasa" ? "AYAH" : "ANAK";
+  const cleanName = item.backName.trim() || defaultName;
   const cleanNum = item.backNumber.trim() || "10";
 
-  els.previewItemLabel.textContent = `Kaos #${displayIdx} • ${item.category}`;
+  els.previewItemLabel.textContent = `Jersey #${displayIdx} • ${item.category}`;
   els.previewSizeBadge.textContent = `${item.size} (${item.category})`;
   els.svgPlayerName.textContent = cleanName;
-  els.svgPlayerName.setAttribute("font-size", cleanName.length > 11 ? "24" : "32");
+  els.svgPlayerName.setAttribute("font-size", cleanName.length > 11 ? "25" : "34");
   els.svgPlayerNumber.textContent = cleanNum;
-  els.svgPlayerNumber.setAttribute("font-size", cleanNum.length >= 3 ? "112" : "136");
-}
-
-function getSelectedPayType() {
-  const checked = document.querySelector('input[name="payType"]:checked');
-  return checked ? checked.value : "lunas";
+  els.svgPlayerNumber.setAttribute("font-size", cleanNum.length >= 3 ? "112" : "140");
 }
 
 function calculateBilling() {
   const qty = state.jerseys.length;
   const fullTotal = qty * CONFIG.unitPrice;
-  const dpTotal = qty * CONFIG.minDpPerItem;
   const isFree = els.specialCecep.checked;
-  const payType = getSelectedPayType();
 
   if (isFree) {
     return {
       qty,
       fullTotal,
-      dpTotal,
       payNow: 0,
-      remaining: 0,
       label: "Gratis (Khusus Pak Cecep Taufik)",
       isFree: true,
-    };
-  }
-
-  if (payType === "dp") {
-    return {
-      qty,
-      fullTotal,
-      dpTotal,
-      payNow: dpTotal,
-      remaining: fullTotal - dpTotal,
-      label: "DP Minimal 50%",
-      isFree: false,
     };
   }
 
   return {
     qty,
     fullTotal,
-    dpTotal,
     payNow: fullTotal,
-    remaining: 0,
-    label: "Bayar Lunas",
+    label: "Pembayaran Full di Awal (Tanpa DP)",
     isFree: false,
   };
 }
@@ -361,21 +353,13 @@ function updatePricingAndSummary() {
   els.proofReqMark.classList.toggle("hidden", bill.isFree);
 
   els.optLunasPrice.textContent = formatRupiah(bill.fullTotal);
-  els.optDpPrice.textContent = formatRupiah(bill.dpTotal);
-  els.optDpRem.textContent = `Sisa ${formatRupiah(bill.fullTotal - bill.dpTotal)} saat kaos jadi`;
+  els.fullPaySub.textContent = `${bill.qty} jersey × ${formatRupiah(CONFIG.unitPrice)} — langsung lunas di awal agar pesanan langsung masuk antrean cetak.`;
 
   els.transferAmountText.textContent = formatRupiah(bill.payNow);
   els.sumQty.textContent = String(bill.qty);
   els.sumTotal.textContent = bill.isFree ? "Rp 0 (Gratis)" : formatRupiah(bill.fullTotal);
-  els.sumPayLabel.textContent = bill.isFree ? "Tagihan (Verifikasi Panitia)" : `Bayar Sekarang (${bill.label})`;
+  els.sumPayLabel.textContent = bill.isFree ? "Tagihan (Verifikasi Panitia)" : "Bayar Full di Awal (Tanpa DP)";
   els.sumPayNow.textContent = formatRupiah(bill.payNow);
-
-  if (bill.remaining > 0) {
-    els.sumRemRow.classList.remove("hidden");
-    els.sumRemAmount.textContent = formatRupiah(bill.remaining);
-  } else {
-    els.sumRemRow.classList.add("hidden");
-  }
 
   els.summaryList.innerHTML = state.jerseys
     .map((item, idx) => {
@@ -416,7 +400,7 @@ function handleProofFile(file) {
     els.proofThumb.src =
       "data:image/svg+xml;utf8," +
       encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="10" fill="#ecfdf5"/><text x="40" y="46" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="18" fill="#065f46">PDF</text></svg>`
+        `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="10" fill="#f0f9f3"/><text x="40" y="46" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="18" fill="#17492b">PDF</text></svg>`
       );
     state.proofDataUrl = "";
     els.uploadPlaceholder.classList.add("hidden");
@@ -497,7 +481,7 @@ function validateForm() {
 
   const bill = calculateBilling();
   if (!bill.isFree && !state.proofFile) {
-    setFieldError("transferProof", "Bukti transfer ke Bilistiwa wajib diupload.");
+    setFieldError("transferProof", "Bukti transfer pembayaran full ke Bilistiwa wajib diupload.");
     firstInvalid = firstInvalid || els.uploadZone;
   } else {
     clearFieldError("transferProof");
@@ -522,7 +506,7 @@ function buildReceiptAndOpenModal() {
   const orderCode = `AFC-${String(Date.now()).slice(-5)}`;
 
   const extraFlags = [];
-  if (els.needKidsCheck.checked) extraFlags.push("Cek Kebutuhan Size Kids");
+  if (els.needKidsCheck.checked) extraFlags.push("Cek Kebutuhan Size Anak/Kids");
   if (els.investKurban.checked) extraFlags.push("Minat Program Investasi Kurban");
   if (els.specialCecep.checked) extraFlags.push("Khusus Pak Cecep Taufik (Gratis)");
 
@@ -530,7 +514,7 @@ function buildReceiptAndOpenModal() {
     .map(
       (item, idx) => `
       <div class="receipt-row">
-        <span>Kaos #${idx + 1} (${escapeHtml(item.category)} • Lengan Pendek)</span>
+        <span>Jersey #${idx + 1} (${escapeHtml(item.category)} • Lengan Pendek)</span>
         <strong>${escapeHtml(item.size)} • ${escapeHtml(item.backName)} #${escapeHtml(item.backNumber)}</strong>
       </div>
     `
@@ -548,15 +532,14 @@ function buildReceiptAndOpenModal() {
     </div>
 
     <div class="receipt-box">
-      <h4>Rincian Kaos (${bill.qty} Pcs)</h4>
+      <h4>Rincian Jersey (${bill.qty} Pcs)</h4>
       ${jerseyHtml}
     </div>
 
     <div class="receipt-box">
       <h4>Pembayaran (${escapeHtml(CONFIG.bankName)})</h4>
       <div class="receipt-row"><span>Skema</span><strong>${escapeHtml(bill.label)}</strong></div>
-      <div class="receipt-row"><span>Nominal Dibayar</span><strong>${formatRupiah(bill.payNow)}</strong></div>
-      ${bill.remaining > 0 ? `<div class="receipt-row"><span>Sisa Pelunasan</span><strong>${formatRupiah(bill.remaining)}</strong></div>` : ""}
+      <div class="receipt-row"><span>Total Transfer</span><strong>${formatRupiah(bill.payNow)}</strong></div>
       <div class="receipt-row">
         <span>Bukti Transfer</span>
         <strong>${state.proofFile ? escapeHtml(state.proofFile.name) : "Tidak dilampirkan (Mode Gratis)"}</strong>
@@ -567,20 +550,19 @@ function buildReceiptAndOpenModal() {
   `;
 
   const lines = [
-    `*PEMESANAN KAOS AFC* (${orderCode})`,
+    `*PENDAFTARAN JERSEY AFC* (${orderCode})`,
     `Nama: ${buyerName} (${buyerRole})`,
     `No WA: ${buyerWa}`,
     buyerGroup ? `Kelas/Kelompok: ${buyerGroup}` : null,
     ``,
-    `*Detail Kaos (${bill.qty} pcs • Lengan Pendek):*`,
+    `*Detail Jersey (${bill.qty} pcs • Lengan Pendek):*`,
     ...state.jerseys.map(
       (j, i) => `${i + 1}. ${j.category} | Size ${j.size} | Nama: ${j.backName} | No: ${j.backNumber}`
     ),
     ``,
     `*Pembayaran (${CONFIG.bankName}):*`,
     `Skema: ${bill.label}`,
-    `Nominal: ${formatRupiah(bill.payNow)}`,
-    bill.remaining > 0 ? `Sisa Pelunasan: ${formatRupiah(bill.remaining)}` : null,
+    `Total Bayar: ${formatRupiah(bill.payNow)}`,
     extraFlags.length ? `Info Tambahan: ${extraFlags.join(", ")}` : null,
     orderNotes ? `Catatan: ${orderNotes}` : null,
     state.proofFile ? `_Bukti TF (${state.proofFile.name}) siap saya lampirkan di chat ini._` : null,
@@ -600,6 +582,27 @@ function buildReceiptAndOpenModal() {
 function initEvents() {
   els.bankAccountText.textContent = `No. Rekening: ${CONFIG.bankAccountNumber}`;
 
+  els.tabLiveSvg.addEventListener("click", () => switchPreviewTab("svg"));
+  els.tabRealPhoto.addEventListener("click", () => switchPreviewTab("photo"));
+
+  document.querySelectorAll("[data-zoom-src]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      els.zoomImg.src = btn.dataset.zoomSrc;
+      els.zoomTitle.textContent = btn.dataset.zoomTitle || "Detail Gambar";
+      els.zoomModal.classList.remove("hidden");
+    });
+  });
+
+  els.closeZoomBtn.addEventListener("click", () => {
+    els.zoomModal.classList.add("hidden");
+  });
+
+  els.zoomModal.addEventListener("click", (e) => {
+    if (e.target === els.zoomModal) {
+      els.zoomModal.classList.add("hidden");
+    }
+  });
+
   els.addJerseyBtn.addEventListener("click", () => {
     const newItem = {
       id: state.nextId++,
@@ -613,10 +616,6 @@ function initEvents() {
     renderJerseys();
     updateLivePreview();
     updatePricingAndSummary();
-  });
-
-  document.querySelectorAll('input[name="payType"]').forEach((r) => {
-    r.addEventListener("change", updatePricingAndSummary);
   });
 
   els.specialCecep.addEventListener("change", updatePricingAndSummary);
