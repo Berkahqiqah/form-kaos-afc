@@ -20,7 +20,7 @@ const SHEET_ITEMS = "Daftar Cetak Jersey";
 const DRIVE_FOLDER_NAME = "Bukti Transfer Jersey AFC";
 // Samakan dengan CONFIG.closingDateIso di app.js. Server memberi kelonggaran
 // 15 menit untuk upload yang masih berjalan saat PO ditutup.
-const CLOSING_DATE_ISO = "2026-12-25T23:59:59+07:00";
+const CLOSING_DATE_ISO = "2026-12-31T23:59:59+07:00";
 const CLOSING_GRACE_MS = 15 * 60 * 1000;
 
 // Aturan pemeriksaan di server. Harga, rentang kode unik, dan daftar size

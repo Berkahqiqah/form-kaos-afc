@@ -13,7 +13,7 @@ const CONFIG = {
   adminWhatsApp: "6285221296217", // Contoh: "6281234567890" (tanpa tanda + atau spasi)
   appsScriptUrl:
     "https://script.google.com/macros/s/AKfycbxeQ2S5I0_Kcn2Rm4Q-cw9_4hpA78syYujbeKkYkdjtO3niXj094Y6klQRfoJqKDA/exec",
-  closingDateIso: "2026-12-25T23:59:59+07:00",
+  closingDateIso: "2026-12-31T23:59:59+07:00",
 };
 
 const SIZE_SETS = {
@@ -167,7 +167,7 @@ function showToast(message) {
   }, 2600);
 }
 
-/* COUNTDOWN TO 25 DESEMBER 2026 */
+/* COUNTDOWN TO 31 DESEMBER 2026 */
 function initCountdown() {
   const daysEl = document.getElementById("cdDays");
   const hoursEl = document.getElementById("cdHours");
