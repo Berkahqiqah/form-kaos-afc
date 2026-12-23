@@ -4,9 +4,9 @@
  */
 const CONFIG = {
   unitPrice: 60000,
-  // Kode unik diacak per pesanan dalam rentang ini agar transfer mudah dicocokkan.
-  uniqueCodeMin: 100,
-  uniqueCodeMax: 499,
+  // Kode unik tetap, sama untuk semua pesanan. Samakan dengan UNIQUE_CODE di
+  // google-apps-script.gs dan teks "kode unik 66" di index.html.
+  uniqueCode: 66,
   bankName: "BSI Bilistiwa Gedebage",
   bankAccountNumber: "500 000 6884",
   bankAccountRaw: "5000006884",
@@ -32,26 +32,16 @@ function createDraft() {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let suffix = "";
   for (let i = 0; i < 6; i++) suffix += chars[randomInt(chars.length)];
-  return {
-    orderCode: `AFC-${suffix}`,
-    uniqueCode:
-      CONFIG.uniqueCodeMin + randomInt(CONFIG.uniqueCodeMax - CONFIG.uniqueCodeMin + 1),
-  };
+  return { orderCode: `AFC-${suffix}` };
 }
 
-/* Kode disimpan di browser supaya nominal tidak berubah kalau halaman
-   dimuat ulang setelah pembeli transfer. */
+/* Kode order disimpan di browser supaya pesanan yang dikirim ulang setelah
+   halaman dimuat ulang tidak tercatat dua kali. */
 function loadDraft() {
   try {
     const saved = JSON.parse(localStorage.getItem(DRAFT_KEY));
-    if (
-      saved &&
-      /^AFC-[A-Z0-9]{6}$/.test(saved.orderCode) &&
-      Number.isInteger(saved.uniqueCode) &&
-      saved.uniqueCode >= CONFIG.uniqueCodeMin &&
-      saved.uniqueCode <= CONFIG.uniqueCodeMax
-    ) {
-      return saved;
+    if (saved && /^AFC-[A-Z0-9]{6}$/.test(saved.orderCode)) {
+      return { orderCode: saved.orderCode };
     }
   } catch {
     // Penyimpanan tidak tersedia: pakai kode baru.
@@ -395,7 +385,7 @@ function updateLivePreview() {
 function calculateBilling() {
   const qty = state.jerseys.length;
   const subtotal = qty * CONFIG.unitPrice;
-  const uniqueCode = state.draft.uniqueCode;
+  const uniqueCode = CONFIG.uniqueCode;
   const payNow = subtotal + uniqueCode;
 
   return {

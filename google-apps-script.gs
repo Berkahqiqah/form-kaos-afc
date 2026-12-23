@@ -23,11 +23,14 @@ const DRIVE_FOLDER_NAME = "Bukti Transfer Jersey AFC";
 const CLOSING_DATE_ISO = "2026-12-31T23:59:59+07:00";
 const CLOSING_GRACE_MS = 15 * 60 * 1000;
 
-// Aturan pemeriksaan di server. Harga, rentang kode unik, dan daftar size
+// Aturan pemeriksaan di server. Harga, kode unik, dan daftar size
 // harus sama dengan app.js.
 const UNIT_PRICE = 60000;
-const UNIQUE_CODE_MIN = 100;
-const UNIQUE_CODE_MAX = 499;
+const UNIQUE_CODE = 66;
+// Form versi lama memakai kode acak 100-499. Tetap diterima supaya pembeli yang
+// halamannya sudah terbuka atau sudah transfer tidak ditolak.
+const OLD_UNIQUE_CODE_MIN = 100;
+const OLD_UNIQUE_CODE_MAX = 499;
 const MAX_JERSEYS = 50;
 const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 const SIZE_SETS = {
@@ -179,9 +182,12 @@ function validateOrder_(data) {
     return "Nomor WhatsApp tidak valid.";
   }
   if (
-    !Number.isInteger(data.uniqueCode) ||
-    data.uniqueCode < UNIQUE_CODE_MIN ||
-    data.uniqueCode > UNIQUE_CODE_MAX
+    data.uniqueCode !== UNIQUE_CODE &&
+    !(
+      Number.isInteger(data.uniqueCode) &&
+      data.uniqueCode >= OLD_UNIQUE_CODE_MIN &&
+      data.uniqueCode <= OLD_UNIQUE_CODE_MAX
+    )
   ) {
     return "Kode unik tidak valid. Muat ulang halaman form.";
   }
