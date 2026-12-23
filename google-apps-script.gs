@@ -18,14 +18,22 @@
 const SHEET_ORDERS = "Rekap Pesanan";
 const SHEET_ITEMS = "Daftar Cetak Jersey";
 const DRIVE_FOLDER_NAME = "Bukti Transfer Jersey AFC";
+// Samakan dengan CONFIG.closingDateIso di app.js. Server memberi kelonggaran
+// 15 menit untuk upload yang masih berjalan saat PO ditutup.
+const CLOSING_DATE_ISO = "2026-12-25T23:59:59+07:00";
+const CLOSING_GRACE_MS = 15 * 60 * 1000;
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
 
   try {
+    lock.waitLock(20000);
     const raw = e && e.postData && e.postData.contents ? e.postData.contents : "{}";
     const data = JSON.parse(raw);
+
+    if (!data.orderCode) {
+      return jsonResponse_({ ok: false, error: "Kode order kosong." });
+    }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const orderSheet = getOrCreateSheet_(ss, SHEET_ORDERS, [
@@ -56,6 +64,19 @@ function doPost(e) {
       "No Punggung",
     ]);
 
+    // Pesanan yang sama (kirim ulang / koneksi putus) tidak dicatat dua kali.
+    if (orderExists_(orderSheet, data.orderCode)) {
+      return jsonResponse_({
+        ok: true,
+        duplicate: true,
+        orderCode: data.orderCode,
+      });
+    }
+
+    if (Date.now() > new Date(CLOSING_DATE_ISO).getTime() + CLOSING_GRACE_MS) {
+      return jsonResponse_({ ok: false, error: "Pemesanan sudah ditutup." });
+    }
+
     let proofUrl = "";
     if (data.proofBase64 && data.proofMimeType) {
       proofUrl = saveProofToDrive_(
@@ -76,40 +97,42 @@ function doPost(e) {
       )
       .join("\n");
 
-    orderSheet.appendRow([
-      now,
-      data.orderCode || "",
-      data.buyerName || "",
-      data.buyerRole || "",
-      data.buyerWa || "",
-      data.buyerGroup || "",
-      jerseys.length,
-      jerseySummary,
-      Number(data.subtotal || 0),
-      Number(data.uniqueCode || 0),
-      Number(data.totalTransfer || 0),
-      data.orderNotes || "",
-      proofUrl,
-    ]);
-
+    // Rincian ditulis dulu, baris pesanan terakhir: kalau gagal di tengah,
+    // pesanan belum dianggap tercatat sehingga masih bisa dikirim ulang.
     jerseys.forEach((j) => {
       itemsSheet.appendRow([
         now,
-        data.orderCode || "",
-        data.buyerName || "",
-        data.buyerWa || "",
-        j.category || "",
+        text_(data.orderCode),
+        text_(data.buyerName),
+        text_(data.buyerWa),
+        text_(j.category),
         "Lengan Pendek",
-        j.size || "",
-        j.backName || "",
-        j.backNumber || "",
+        text_(j.size),
+        text_(j.backName),
+        text_(j.backNumber),
       ]);
     });
 
+    orderSheet.appendRow([
+      now,
+      text_(data.orderCode),
+      text_(data.buyerName),
+      text_(data.buyerRole),
+      text_(data.buyerWa),
+      text_(data.buyerGroup),
+      jerseys.length,
+      text_(jerseySummary),
+      Number(data.subtotal || 0),
+      Number(data.uniqueCode || 0),
+      Number(data.totalTransfer || 0),
+      text_(data.orderNotes),
+      proofUrl,
+    ]);
+    SpreadsheetApp.flush();
+
     return jsonResponse_({
       ok: true,
-      orderCode: data.orderCode || "",
-      proofUrl: proofUrl,
+      orderCode: data.orderCode,
     });
   } catch (err) {
     return jsonResponse_({
@@ -126,6 +149,24 @@ function doGet() {
     ok: true,
     message: "Endpoint Rekap Jersey AFC aktif.",
   });
+}
+
+/**
+ * Paksa nilai disimpan sebagai teks: angka 0 di depan ("07", "0812...") tetap
+ * utuh dan isian berawalan "=" tidak dijalankan sebagai rumus.
+ */
+function text_(value) {
+  const str = String(value === undefined || value === null ? "" : value);
+  return str ? "'" + str : "";
+}
+
+function orderExists_(sheet, orderCode) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return false;
+  return sheet
+    .getRange(2, 2, lastRow - 1, 1)
+    .getDisplayValues()
+    .some((row) => row[0] === String(orderCode));
 }
 
 function getOrCreateSheet_(ss, name, headers) {
@@ -151,7 +192,8 @@ function saveProofToDrive_(orderCode, buyerName, fileName, mimeType, base64Data)
   const safeName = `${orderCode}_${buyerName.replace(/[^\w\s-]/g, "").trim()}_${fileName}`;
   const blob = Utilities.newBlob(bytes, mimeType, safeName);
   const file = folder.createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  // Sengaja tidak dibagikan ke publik. Agar panitia lain bisa membuka bukti
+  // transfer, bagikan folder "Bukti Transfer Jersey AFC" ke akun mereka.
   return file.getUrl();
 }
 

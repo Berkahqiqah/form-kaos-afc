@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <div class="page-bg" aria-hidden="true"></div>
@@ -71,7 +71,7 @@
           <div class="meta-box meta-box-highlight">
             <span class="meta-label">Harga Jersey</span>
             <strong class="meta-value">Rp 60.000 <small>/ pcs</small></strong>
-            <span class="meta-note">Full di awal (tanpa DP) + kode unik 66</span>
+            <span class="meta-note">Full di awal (tanpa DP) + kode unik</span>
           </div>
 
           <div class="meta-box">
@@ -117,17 +117,18 @@
           <img src="assets/jersey-design.jpg" alt="Desain resmi jersey AFC tampak depan dan belakang" />
           <span>Desain Jersey (Depan &amp; Belakang)</span>
         </button>
-        <button type="button" class="gallery-item" data-zoom-src="assets/poster-front.jpg?v=3" data-zoom-title="Poster Pendaftaran Jersey AFC (Tampak Depan)">
-          <img src="assets/poster-front.jpg?v=3" alt="Poster pendaftaran jersey AFC tampak depan Ayah dan Anak" />
+        <button type="button" class="gallery-item" data-zoom-src="assets/poster-front.jpg?v=4" data-zoom-title="Poster Pendaftaran Jersey AFC (Tampak Depan)">
+          <img src="assets/poster-front.jpg?v=4" alt="Poster pendaftaran jersey AFC tampak depan Ayah dan Anak" />
           <span>Poster Couple (Depan)</span>
         </button>
-        <button type="button" class="gallery-item" data-zoom-src="assets/poster-back.jpg?v=3" data-zoom-title="Poster Pendaftaran Jersey AFC (Tampak Belakang)">
-          <img src="assets/poster-back.jpg?v=3" alt="Poster pendaftaran jersey AFC tampak belakang Ayah dan Anak" />
+        <button type="button" class="gallery-item" data-zoom-src="assets/poster-back.jpg?v=4" data-zoom-title="Poster Pendaftaran Jersey AFC (Tampak Belakang)">
+          <img src="assets/poster-back.jpg?v=4" alt="Poster pendaftaran jersey AFC tampak belakang Ayah dan Anak" />
           <span>Poster Couple (Belakang)</span>
         </button>
       </div>
     </section>
 
+    <div class="sheet-status-banner warn hidden" id="closedNotice" role="status">Pemesanan sudah ditutup. Mohon jangan transfer lagi. Silakan hubungi panitia bila ada pertanyaan.</div>
     <form id="orderForm" novalidate>
       <div class="layout-grid">
         <!-- LEFT COLUMN: FORM STEPS -->
@@ -285,15 +286,15 @@
               <span class="step-num">3</span>
               <div>
                 <h2 id="step3Title">Pembayaran Full di Awal &amp; Bukti Transfer</h2>
-                <p>Harga <strong>Rp 60.000 / pcs</strong> — pembayaran <strong>full di awal (tidak ada DP)</strong> + <strong>kode unik 66</strong>.</p>
+                <p>Harga <strong>Rp 60.000 / pcs</strong> — pembayaran <strong>full di awal (tidak ada DP)</strong> + <strong>kode unik</strong> yang berbeda tiap pesanan. Transfer <strong>persis</strong> sesuai nominal di bawah.</p>
               </div>
             </div>
 
             <div class="full-pay-banner">
               <div>
-                <span class="pay-badge">PEMBAYARAN FULL DI AWAL (TANPA DP) + KODE UNIK 66</span>
-                <strong class="full-pay-price" id="optLunasPrice">Rp 60.066</strong>
-                <small id="fullPaySub">1 jersey × Rp 60.000 + kode unik transfer Rp 66 agar mudah diverifikasi panitia.</small>
+                <span class="pay-badge">PEMBAYARAN FULL DI AWAL (TANPA DP) + KODE UNIK</span>
+                <strong class="full-pay-price" id="optLunasPrice">Rp 60.000</strong>
+                <small id="fullPaySub">1 jersey × Rp 60.000 + kode unik transfer agar mudah diverifikasi panitia.</small>
               </div>
             </div>
 
@@ -306,7 +307,7 @@
                   <span class="bank-pill">Official AFC</span>
                 </div>
                 <p class="bank-acc">No. Rekening: <strong id="bankAccountText">500 000 6884</strong></p>
-                <p class="bank-nominal">Total Transfer (termasuk kode unik 66): <strong id="transferAmountText">Rp 60.066</strong></p>
+                <p class="bank-nominal">Total Transfer (termasuk kode unik): <strong id="transferAmountText">Rp 60.000</strong></p>
               </div>
               <div class="bank-actions">
                 <button type="button" class="btn-copy" id="copyAccBtn">
@@ -489,11 +490,11 @@
                 </div>
                 <div class="tot-row">
                   <span>Kode Unik Transfer</span>
-                  <strong>+ Rp 66</strong>
+                  <strong id="sumUniqueCode">-</strong>
                 </div>
                 <div class="tot-row highlight">
                   <span>Total Transfer (Full)</span>
-                  <strong id="sumPayNow">Rp 60.066</strong>
+                  <strong id="sumPayNow">Rp 60.000</strong>
                 </div>
               </div>
 
@@ -513,7 +514,7 @@
     </form>
 
     <footer class="footer">
-      <p>PO Jersey Bola AFC • Lengan Pendek • Rp 60.000 Full di Awal (+ Kode Unik 66) • BSI Bilistiwa Gedebage (500 000 6884) • Tutup 25 Desember 2026</p>
+      <p>PO Jersey Bola AFC • Lengan Pendek • Rp 60.000 Full di Awal (+ Kode Unik) • BSI Bilistiwa Gedebage (500 000 6884) • Tutup 25 Desember 2026</p>
     </footer>
   </main>
 
@@ -544,6 +545,7 @@
         <div class="modal-secondary-actions">
           <button type="button" class="btn-outline" id="copyReceiptBtn">Salin Ringkasan</button>
           <button type="button" class="btn-outline" id="printReceiptBtn">Cetak / Simpan PDF</button>
+          <button type="button" class="btn-outline" id="newOrderBtn">Buat Pesanan Baru</button>
         </div>
       </div>
     </div>
@@ -563,6 +565,6 @@
   <!-- TOAST NOTIFICATION -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

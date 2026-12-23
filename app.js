@@ -4,12 +4,15 @@
  */
 const CONFIG = {
   unitPrice: 60000,
-  uniqueCode: 66,
+  // Kode unik diacak per pesanan dalam rentang ini agar transfer mudah dicocokkan.
+  uniqueCodeMin: 100,
+  uniqueCodeMax: 499,
   bankName: "BSI Bilistiwa Gedebage",
   bankAccountNumber: "500 000 6884",
   bankAccountRaw: "5000006884",
   adminWhatsApp: "", // Contoh: "6281234567890" (tanpa tanda + atau spasi)
-  appsScriptUrl: "", // URL Web App dari Google Apps Script (https://script.google.com/macros/s/.../exec)
+  appsScriptUrl:
+    "https://script.google.com/macros/s/AKfycbxeQ2S5I0_Kcn2Rm4Q-cw9_4hpA78syYujbeKkYkdjtO3niXj094Y6klQRfoJqKDA/exec",
   closingDateIso: "2026-12-25T23:59:59+07:00",
 };
 
@@ -18,7 +21,65 @@ const SIZE_SETS = {
   "Anak / Kids": ["Kids S", "Kids M", "Kids L", "Kids XL"],
 };
 
+const DRAFT_KEY = "afc-order-draft";
+
+function randomInt(max) {
+  return crypto.getRandomValues(new Uint32Array(1))[0] % max;
+}
+
+function createDraft() {
+  // Tanpa karakter yang mirip (0/O, 1/I/L).
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let suffix = "";
+  for (let i = 0; i < 6; i++) suffix += chars[randomInt(chars.length)];
+  return {
+    orderCode: `AFC-${suffix}`,
+    uniqueCode:
+      CONFIG.uniqueCodeMin + randomInt(CONFIG.uniqueCodeMax - CONFIG.uniqueCodeMin + 1),
+  };
+}
+
+/* Kode disimpan di browser supaya nominal tidak berubah kalau halaman
+   dimuat ulang setelah pembeli transfer. */
+function loadDraft() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    if (
+      saved &&
+      /^AFC-[A-Z0-9]{6}$/.test(saved.orderCode) &&
+      Number.isInteger(saved.uniqueCode) &&
+      saved.uniqueCode >= CONFIG.uniqueCodeMin &&
+      saved.uniqueCode <= CONFIG.uniqueCodeMax
+    ) {
+      return saved;
+    }
+  } catch {
+    // Penyimpanan tidak tersedia: pakai kode baru.
+  }
+  const draft = createDraft();
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // Diabaikan: kode tetap berlaku selama halaman terbuka.
+  }
+  return draft;
+}
+
+function forgetDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Diabaikan.
+  }
+}
+
+function isClosed() {
+  return Date.now() > new Date(CONFIG.closingDateIso).getTime();
+}
+
 const state = {
+  draft: loadDraft(),
+  isRecorded: false,
   jerseys: [
     {
       id: 1,
@@ -73,6 +134,9 @@ const els = {
   sendWaBtn: document.getElementById("sendWaBtn"),
   copyReceiptBtn: document.getElementById("copyReceiptBtn"),
   printReceiptBtn: document.getElementById("printReceiptBtn"),
+  newOrderBtn: document.getElementById("newOrderBtn"),
+  closedNotice: document.getElementById("closedNotice"),
+  sumUniqueCode: document.getElementById("sumUniqueCode"),
   zoomModal: document.getElementById("zoomModal"),
   zoomTitle: document.getElementById("zoomTitle"),
   zoomImg: document.getElementById("zoomImg"),
@@ -120,10 +184,16 @@ function initCountdown() {
     hoursEl.textContent = String(h).padStart(2, "0");
     minsEl.textContent = String(m).padStart(2, "0");
     secsEl.textContent = String(s).padStart(2, "0");
+
+    if (isClosed()) {
+      clearInterval(timer);
+      els.closedNotice.classList.remove("hidden");
+      updateSubmitButtons();
+    }
   }
 
+  const timer = setInterval(tick, 1000);
   tick();
-  setInterval(tick, 1000);
 }
 
 /* JERSEY LIST RENDERING */
@@ -324,7 +394,7 @@ function updateLivePreview() {
 function calculateBilling() {
   const qty = state.jerseys.length;
   const subtotal = qty * CONFIG.unitPrice;
-  const uniqueCode = CONFIG.uniqueCode;
+  const uniqueCode = state.draft.uniqueCode;
   const payNow = subtotal + uniqueCode;
 
   return {
@@ -332,7 +402,6 @@ function calculateBilling() {
     subtotal,
     uniqueCode,
     payNow,
-    label: "Pembayaran Full di Awal (Tanpa DP) + Kode Unik 66",
   };
 }
 
@@ -346,6 +415,7 @@ function updatePricingAndSummary() {
   els.sumQty.textContent = String(bill.qty);
   els.sumSubtotal.textContent = formatRupiah(bill.subtotal);
   els.sumPayNow.textContent = formatRupiah(bill.payNow);
+  els.sumUniqueCode.textContent = `+ ${formatRupiah(bill.uniqueCode)}`;
 
   els.summaryList.innerHTML = state.jerseys
     .map((item, idx) => {
@@ -490,18 +560,45 @@ function validateForm() {
 
 function setSubmittingState(loading) {
   state.isSubmitting = loading;
+  updateSubmitButtons();
+}
+
+function updateSubmitButtons() {
+  // Struk pesanan yang sudah tercatat tetap bisa dibuka setelah PO ditutup.
+  const closed = isClosed() && !state.isRecorded;
+  let label = "Kirim Pemesanan Jersey AFC";
+  if (state.isSubmitting) label = "Mengirim Pesanan...";
+  else if (state.isRecorded) label = "Lihat Struk Pesanan";
+  else if (closed) label = "Pemesanan Sudah Ditutup";
+
   document.querySelectorAll(".btn-submit").forEach((btn) => {
-    btn.disabled = loading;
+    btn.disabled = state.isSubmitting || closed;
     const span = btn.querySelector("span");
-    if (span) {
-      span.textContent = loading ? "Mengirim Pesanan..." : "Kirim Pemesanan Jersey AFC";
-    }
+    if (span) span.textContent = label;
   });
+}
+
+function startNewOrder() {
+  forgetDraft();
+  state.draft = loadDraft();
+  state.isRecorded = false;
+  state.lastReceiptText = "";
+  const first = { id: state.nextId++, category: "Dewasa", size: "L", backName: "", backNumber: "" };
+  state.jerseys = [first];
+  state.activePreviewId = first.id;
+  els.form.reset();
+  clearProofFile();
+  renderJerseys();
+  updateLivePreview();
+  updatePricingAndSummary();
+  updateSubmitButtons();
+  els.receiptModal.classList.add("hidden");
+  els.form.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function submitToGoogleSheet(payload) {
   if (!CONFIG.appsScriptUrl) {
-    return { skipped: true, ok: false, proofUrl: "" };
+    return { skipped: true, ok: false };
   }
 
   const response = await fetch(CONFIG.appsScriptUrl, {
@@ -528,10 +625,10 @@ async function handleOrderSubmit() {
   const buyerGroup = document.getElementById("buyerGroup").value.trim();
   const orderNotes = document.getElementById("orderNotes").value.trim();
   const bill = calculateBilling();
-  const orderCode = `AFC-${String(Date.now()).slice(-5)}`;
+  const orderCode = state.draft.orderCode;
 
   let sheetStatusHtml = "";
-  let driveProofUrl = "";
+  let proofStored = false;
 
   if (CONFIG.appsScriptUrl) {
     setSubmittingState(true);
@@ -563,8 +660,12 @@ async function handleOrderSubmit() {
       });
 
       if (result && result.ok) {
-        driveProofUrl = result.proofUrl || "";
-        sheetStatusHtml = `<div class="sheet-status-banner ok">Data pesanan &amp; bukti transfer otomatis tersimpan di Spreadsheet panitia.</div>`;
+        proofStored = true;
+        state.isRecorded = true;
+        forgetDraft();
+        sheetStatusHtml = result.duplicate
+          ? `<div class="sheet-status-banner warn">Pesanan dengan kode ini sudah tercatat sebelumnya, jadi tidak dicatat dua kali. Kalau ada data yang Anda ubah setelah pengiriman pertama, mohon kabari panitia lewat WhatsApp.</div>`
+          : `<div class="sheet-status-banner ok">Data pesanan &amp; bukti transfer otomatis tersimpan di Spreadsheet panitia.</div>`;
       } else {
         sheetStatusHtml = `<div class="sheet-status-banner warn">Spreadsheet belum merespons (${escapeHtml(result?.error || "error")}). Silakan lanjut kirim ringkasan lewat WhatsApp di bawah.</div>`;
       }
@@ -632,8 +733,8 @@ async function handleOrderSubmit() {
     `Subtotal: ${formatRupiah(bill.subtotal)}`,
     `Kode Unik: + Rp ${bill.uniqueCode}`,
     `Total Transfer (Full): ${formatRupiah(bill.payNow)}`,
-    driveProofUrl
-      ? `Bukti TF: ${driveProofUrl}`
+    proofStored
+      ? `Bukti TF: sudah terupload ke panitia (${state.proofFile.name})`
       : `_Bukti TF (${state.proofFile.name}) siap saya lampirkan di chat ini._`,
   ].filter((x) => x !== null);
 
@@ -741,6 +842,15 @@ function initEvents() {
 
   els.form.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (state.isRecorded) {
+      els.receiptModal.classList.remove("hidden");
+      return;
+    }
+    if (isClosed()) {
+      updateSubmitButtons();
+      showToast("Maaf, pemesanan sudah ditutup.");
+      return;
+    }
     if (!validateForm()) return;
     handleOrderSubmit();
   });
@@ -762,6 +872,16 @@ function initEvents() {
     } catch {
       showToast("Gagal menyalin otomatis, silakan salin manual.");
     }
+  });
+
+  els.newOrderBtn.addEventListener("click", () => {
+    if (
+      !state.isRecorded &&
+      !confirm("Mulai pesanan baru? Pastikan pesanan ini sudah dikirim ke WhatsApp panitia.")
+    ) {
+      return;
+    }
+    startNewOrder();
   });
 
   els.printReceiptBtn.addEventListener("click", () => {
