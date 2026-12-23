@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <div class="page-bg" aria-hidden="true"></div>
@@ -319,9 +319,23 @@
               </div>
             </div>
 
+            <!-- QRIS -->
+            <div class="qris-box">
+              <button type="button" class="qris-img-btn" data-zoom-src="assets/qris.jpg" data-zoom-title="QRIS Dana Bilistiwa Gedebage">
+                <img src="assets/qris.jpg" width="908" height="1280" alt="Kode QRIS atas nama Dana Bilistiwa Gedebage" />
+              </button>
+              <div class="qris-info">
+                <span class="qris-label">Atau bayar dengan QRIS</span>
+                <strong class="qris-name">DANA BILISTIWA GEDEBAGE</strong>
+                <p>Scan dari aplikasi bank atau e-wallet, lalu ketik nominal <strong>persis <span id="qrisAmountText">Rp 60.000</span></strong>.</p>
+                <p>Pesan dari HP yang sama? Simpan gambarnya, lalu pilih dari galeri di menu scan QRIS.</p>
+                <a class="btn-outline qris-save" href="assets/qris.jpg" download="QRIS-Jersey-AFC.jpg">Simpan Gambar QRIS</a>
+              </div>
+            </div>
+
             <!-- UPLOAD BUKTI TRANSFER -->
             <div class="field-group" style="margin-top: 16px;">
-              <label for="transferProof">Upload Bukti Transfer (TF) <span class="req">*</span></label>
+              <label for="transferProof">Upload Bukti Transfer / QRIS <span class="req">*</span></label>
               <div class="upload-zone" id="uploadZone">
                 <input
                   type="file"
@@ -565,6 +579,6 @@
   <!-- TOAST NOTIFICATION -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

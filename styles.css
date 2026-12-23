@@ -911,6 +911,56 @@ input.has-error {
   background: var(--red-600);
 }
 
+/* QRIS */
+.qris-box {
+  margin-top: 12px;
+  border: 1.5px solid var(--slate-300);
+  border-radius: 14px;
+  padding: 16px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.qris-img-btn {
+  flex: 0 0 150px;
+  padding: 0;
+  border: 1px solid var(--slate-300);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  cursor: zoom-in;
+}
+
+.qris-img-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.qris-info p {
+  margin: 6px 0 0;
+  font-size: 0.84rem;
+  color: var(--slate-700);
+}
+
+.qris-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--slate-500);
+}
+
+.qris-name {
+  color: var(--emerald-900);
+}
+
+.qris-save {
+  display: inline-block;
+  margin-top: 10px;
+  text-decoration: none;
+}
+
 /* UPLOAD ZONE */
 .upload-zone {
   position: relative;
@@ -1449,6 +1499,16 @@ input.has-error {
   .bank-box {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .qris-box {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .qris-img-btn {
+    flex: none;
+    width: min(100%, 260px);
   }
 
   .btn-copy {

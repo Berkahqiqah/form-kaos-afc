@@ -10,7 +10,7 @@ const CONFIG = {
   bankName: "BSI Bilistiwa Gedebage",
   bankAccountNumber: "500 000 6884",
   bankAccountRaw: "5000006884",
-  adminWhatsApp: "", // Contoh: "6281234567890" (tanpa tanda + atau spasi)
+  adminWhatsApp: "6285221296217", // Contoh: "6281234567890" (tanpa tanda + atau spasi)
   appsScriptUrl:
     "https://script.google.com/macros/s/AKfycbxeQ2S5I0_Kcn2Rm4Q-cw9_4hpA78syYujbeKkYkdjtO3niXj094Y6klQRfoJqKDA/exec",
   closingDateIso: "2026-12-25T23:59:59+07:00",
@@ -103,6 +103,7 @@ const els = {
   addJerseyBtn: document.getElementById("addJerseyBtn"),
   bankAccountText: document.getElementById("bankAccountText"),
   transferAmountText: document.getElementById("transferAmountText"),
+  qrisAmountText: document.getElementById("qrisAmountText"),
   copyAccBtn: document.getElementById("copyAccBtn"),
   copyNominalBtn: document.getElementById("copyNominalBtn"),
   uploadZone: document.getElementById("uploadZone"),
@@ -412,6 +413,7 @@ function updatePricingAndSummary() {
   els.fullPaySub.textContent = `${bill.qty} jersey × ${formatRupiah(CONFIG.unitPrice)} (${formatRupiah(bill.subtotal)}) + kode unik Rp ${bill.uniqueCode}.`;
 
   els.transferAmountText.textContent = formatRupiah(bill.payNow);
+  els.qrisAmountText.textContent = formatRupiah(bill.payNow);
   els.sumQty.textContent = String(bill.qty);
   els.sumSubtotal.textContent = formatRupiah(bill.subtotal);
   els.sumPayNow.textContent = formatRupiah(bill.payNow);
@@ -544,7 +546,7 @@ function validateForm() {
   });
 
   if (!state.proofFile) {
-    setFieldError("transferProof", "Bukti transfer ke BSI Bilistiwa Gedebage wajib diupload.");
+    setFieldError("transferProof", "Bukti transfer / pembayaran QRIS wajib diupload.");
     firstInvalid = firstInvalid || els.uploadZone;
   } else {
     clearFieldError("transferProof");
@@ -705,7 +707,7 @@ async function handleOrderSubmit() {
     </div>
 
     <div class="receipt-box">
-      <h4>Pembayaran (${escapeHtml(CONFIG.bankName)})</h4>
+      <h4>Pembayaran (${escapeHtml(CONFIG.bankName)} / QRIS)</h4>
       <div class="receipt-row"><span>No. Rekening</span><strong>${escapeHtml(CONFIG.bankAccountNumber)}</strong></div>
       <div class="receipt-row"><span>Subtotal (${bill.qty} × ${formatRupiah(CONFIG.unitPrice)})</span><strong>${formatRupiah(bill.subtotal)}</strong></div>
       <div class="receipt-row"><span>Kode Unik Transfer</span><strong>+ Rp ${bill.uniqueCode}</strong></div>
@@ -729,7 +731,7 @@ async function handleOrderSubmit() {
     ),
     orderNotes ? `Catatan: ${orderNotes}` : null,
     ``,
-    `*Pembayaran (${CONFIG.bankName} — ${CONFIG.bankAccountNumber}):*`,
+    `*Pembayaran (${CONFIG.bankName} — ${CONFIG.bankAccountNumber} / QRIS):*`,
     `Subtotal: ${formatRupiah(bill.subtotal)}`,
     `Kode Unik: + Rp ${bill.uniqueCode}`,
     `Total Transfer (Full): ${formatRupiah(bill.payNow)}`,
