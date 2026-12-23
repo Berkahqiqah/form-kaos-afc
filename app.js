@@ -1,6 +1,6 @@
 /**
  * KONFIGURASI PANITIA AFC
- * Ubah adminWhatsApp jika ingin langsung mengarah ke nomor WA panitia.
+ * Ubah adminWhatsApp dan appsScriptUrl sesuai data panitia.
  */
 const CONFIG = {
   unitPrice: 60000,
@@ -9,6 +9,7 @@ const CONFIG = {
   bankAccountNumber: "500 000 6884",
   bankAccountRaw: "5000006884",
   adminWhatsApp: "", // Contoh: "6281234567890" (tanpa tanda + atau spasi)
+  appsScriptUrl: "", // URL Web App dari Google Apps Script (https://script.google.com/macros/s/.../exec)
   closingDateIso: "2026-12-25T23:59:59+07:00",
 };
 
@@ -32,6 +33,7 @@ const state = {
   proofFile: null,
   proofDataUrl: "",
   lastReceiptText: "",
+  isSubmitting: false,
 };
 
 const els = {
@@ -362,7 +364,16 @@ function updatePricingAndSummary() {
 }
 
 /* FILE UPLOAD HANDLERS */
-function handleProofFile(file) {
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Gagal membaca file bukti transfer."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleProofFile(file) {
   if (!file) return;
   const maxBytes = 5 * 1024 * 1024;
   const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp", "application/pdf"];
@@ -380,25 +391,24 @@ function handleProofFile(file) {
   els.proofFileName.textContent = file.name;
   els.proofFileSize.textContent = `${(file.size / 1024).toFixed(1)} KB`;
 
+  try {
+    state.proofDataUrl = await readFileAsDataUrl(file);
+  } catch {
+    state.proofDataUrl = "";
+  }
+
   if (file.type === "application/pdf") {
     els.proofThumb.src =
       "data:image/svg+xml;utf8," +
       encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="10" fill="#f0f9f3"/><text x="40" y="46" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="18" fill="#17492b">PDF</text></svg>`
       );
-    state.proofDataUrl = "";
-    els.uploadPlaceholder.classList.add("hidden");
-    els.uploadPreview.classList.remove("hidden");
   } else {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      state.proofDataUrl = ev.target.result;
-      els.proofThumb.src = state.proofDataUrl;
-      els.uploadPlaceholder.classList.add("hidden");
-      els.uploadPreview.classList.remove("hidden");
-    };
-    reader.readAsDataURL(file);
+    els.proofThumb.src = state.proofDataUrl;
   }
+
+  els.uploadPlaceholder.classList.add("hidden");
+  els.uploadPreview.classList.remove("hidden");
 }
 
 function clearProofFile() {
@@ -478,8 +488,40 @@ function validateForm() {
   return true;
 }
 
+function setSubmittingState(loading) {
+  state.isSubmitting = loading;
+  document.querySelectorAll(".btn-submit").forEach((btn) => {
+    btn.disabled = loading;
+    const span = btn.querySelector("span");
+    if (span) {
+      span.textContent = loading ? "Mengirim Pesanan..." : "Kirim Pemesanan Jersey AFC";
+    }
+  });
+}
+
+async function submitToGoogleSheet(payload) {
+  if (!CONFIG.appsScriptUrl) {
+    return { skipped: true, ok: false, proofUrl: "" };
+  }
+
+  const response = await fetch(CONFIG.appsScriptUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
 /* RECEIPT & WHATSAPP BUILDER */
-function buildReceiptAndOpenModal() {
+async function handleOrderSubmit() {
+  if (state.isSubmitting) return;
+
   const buyerName = document.getElementById("buyerName").value.trim();
   const buyerRole = document.querySelector('input[name="buyerRole"]:checked').value;
   const buyerWa = document.getElementById("buyerWa").value.trim();
@@ -487,6 +529,51 @@ function buildReceiptAndOpenModal() {
   const orderNotes = document.getElementById("orderNotes").value.trim();
   const bill = calculateBilling();
   const orderCode = `AFC-${String(Date.now()).slice(-5)}`;
+
+  let sheetStatusHtml = "";
+  let driveProofUrl = "";
+
+  if (CONFIG.appsScriptUrl) {
+    setSubmittingState(true);
+    try {
+      let dataUrl = state.proofDataUrl;
+      if (!dataUrl && state.proofFile) {
+        dataUrl = await readFileAsDataUrl(state.proofFile);
+      }
+      const base64Part = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
+      const result = await submitToGoogleSheet({
+        orderCode,
+        buyerName,
+        buyerRole,
+        buyerWa,
+        buyerGroup,
+        orderNotes,
+        jerseys: state.jerseys.map((j) => ({
+          category: j.category,
+          size: j.size,
+          backName: j.backName,
+          backNumber: j.backNumber,
+        })),
+        subtotal: bill.subtotal,
+        uniqueCode: bill.uniqueCode,
+        totalTransfer: bill.payNow,
+        proofFileName: state.proofFile.name,
+        proofMimeType: state.proofFile.type,
+        proofBase64: base64Part,
+      });
+
+      if (result && result.ok) {
+        driveProofUrl = result.proofUrl || "";
+        sheetStatusHtml = `<div class="sheet-status-banner ok">Data pesanan &amp; bukti transfer otomatis tersimpan di Spreadsheet panitia.</div>`;
+      } else {
+        sheetStatusHtml = `<div class="sheet-status-banner warn">Spreadsheet belum merespons (${escapeHtml(result?.error || "error")}). Silakan lanjut kirim ringkasan lewat WhatsApp di bawah.</div>`;
+      }
+    } catch (err) {
+      sheetStatusHtml = `<div class="sheet-status-banner warn">Gagal mengirim ke Spreadsheet (${escapeHtml(err.message)}). Silakan kirim ringkasan &amp; bukti TF lewat WhatsApp di bawah.</div>`;
+    } finally {
+      setSubmittingState(false);
+    }
+  }
 
   const jerseyHtml = state.jerseys
     .map(
@@ -501,6 +588,7 @@ function buildReceiptAndOpenModal() {
 
   els.receiptCode.textContent = orderCode;
   els.receiptBody.innerHTML = `
+    ${sheetStatusHtml}
     <div class="receipt-box">
       <h4>Data Pemesan</h4>
       <div class="receipt-row"><span>Nama</span><strong>${escapeHtml(buyerName)}</strong></div>
@@ -544,7 +632,9 @@ function buildReceiptAndOpenModal() {
     `Subtotal: ${formatRupiah(bill.subtotal)}`,
     `Kode Unik: + Rp ${bill.uniqueCode}`,
     `Total Transfer (Full): ${formatRupiah(bill.payNow)}`,
-    `_Bukti TF (${state.proofFile.name}) siap saya lampirkan di chat ini._`,
+    driveProofUrl
+      ? `Bukti TF: ${driveProofUrl}`
+      : `_Bukti TF (${state.proofFile.name}) siap saya lampirkan di chat ini._`,
   ].filter((x) => x !== null);
 
   state.lastReceiptText = lines.join("\n");
@@ -652,7 +742,7 @@ function initEvents() {
   els.form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!validateForm()) return;
-    buildReceiptAndOpenModal();
+    handleOrderSubmit();
   });
 
   els.closeModalBtn.addEventListener("click", () => {

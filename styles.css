@@ -1170,6 +1170,32 @@ input.has-error {
   transform: translateY(-1px);
 }
 
+.btn-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+.sheet-status-banner {
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.sheet-status-banner.ok {
+  background: var(--emerald-50);
+  border: 1px solid var(--emerald-100);
+  color: var(--emerald-900);
+}
+
+.sheet-status-banner.warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
 .submit-hint {
   margin: 10px 0 0;
   font-size: 0.77rem;
