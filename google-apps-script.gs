@@ -23,17 +23,38 @@ const DRIVE_FOLDER_NAME = "Bukti Transfer Jersey AFC";
 const CLOSING_DATE_ISO = "2026-12-25T23:59:59+07:00";
 const CLOSING_GRACE_MS = 15 * 60 * 1000;
 
+// Aturan pemeriksaan di server. Harga, rentang kode unik, dan daftar size
+// harus sama dengan app.js.
+const UNIT_PRICE = 60000;
+const UNIQUE_CODE_MIN = 100;
+const UNIQUE_CODE_MAX = 499;
+const MAX_JERSEYS = 50;
+const MAX_PROOF_BYTES = 5 * 1024 * 1024;
+const SIZE_SETS = {
+  Dewasa: ["XS", "S", "M", "L", "XL", "XXL"],
+  "Anak / Kids": ["Kids S", "Kids M", "Kids L", "Kids XL"],
+};
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
 
   try {
-    lock.waitLock(20000);
     const raw = e && e.postData && e.postData.contents ? e.postData.contents : "{}";
     const data = JSON.parse(raw);
 
-    if (!data.orderCode) {
-      return jsonResponse_({ ok: false, error: "Kode order kosong." });
+    const invalid = validateOrder_(data);
+    if (invalid) {
+      return jsonResponse_({ ok: false, error: invalid });
     }
+    const proof = decodeProof_(data.proofBase64);
+    if (!proof) {
+      return jsonResponse_({
+        ok: false,
+        error: "Bukti transfer harus JPG, PNG, WEBP, atau PDF, maksimal 5 MB.",
+      });
+    }
+
+    lock.waitLock(20000);
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const orderSheet = getOrCreateSheet_(ss, SHEET_ORDERS, [
@@ -77,19 +98,12 @@ function doPost(e) {
       return jsonResponse_({ ok: false, error: "Pemesanan sudah ditutup." });
     }
 
-    let proofUrl = "";
-    if (data.proofBase64 && data.proofMimeType) {
-      proofUrl = saveProofToDrive_(
-        data.orderCode || "AFC",
-        data.buyerName || "Pemesan",
-        data.proofFileName || "bukti-tf",
-        data.proofMimeType,
-        data.proofBase64
-      );
-    }
+    const proofUrl = saveProofToDrive_(data.orderCode, data.buyerName, proof);
 
     const now = new Date();
-    const jerseys = Array.isArray(data.jerseys) ? data.jerseys : [];
+    const jerseys = data.jerseys;
+    // Nominal dihitung ulang di server, tidak memakai angka kiriman browser.
+    const subtotal = jerseys.length * UNIT_PRICE;
     const jerseySummary = jerseys
       .map(
         (j, i) =>
@@ -117,15 +131,15 @@ function doPost(e) {
       now,
       text_(data.orderCode),
       text_(data.buyerName),
-      text_(data.buyerRole),
+      text_(limit_(data.buyerRole, 50)),
       text_(data.buyerWa),
-      text_(data.buyerGroup),
+      text_(limit_(data.buyerGroup, 100)),
       jerseys.length,
       text_(jerseySummary),
-      Number(data.subtotal || 0),
-      Number(data.uniqueCode || 0),
-      Number(data.totalTransfer || 0),
-      text_(data.orderNotes),
+      subtotal,
+      data.uniqueCode,
+      subtotal + data.uniqueCode,
+      text_(limit_(data.orderNotes, 500)),
       proofUrl,
     ]);
     SpreadsheetApp.flush();
@@ -149,6 +163,77 @@ function doGet() {
     ok: true,
     message: "Endpoint Rekap Jersey AFC aktif.",
   });
+}
+
+/** Mengembalikan pesan error, atau "" kalau pesanan valid. */
+function validateOrder_(data) {
+  if (!data || !/^AFC-[A-Z0-9]{6}$/.test(String(data.orderCode || ""))) {
+    return "Kode order tidak valid.";
+  }
+  const name = String(data.buyerName || "").trim();
+  if (!name || name.length > 100) return "Nama pemesan tidak valid.";
+
+  const wa = String(data.buyerWa || "");
+  const waDigits = wa.replace(/\D/g, "");
+  if (wa.length > 30 || waDigits.length < 9 || waDigits.length > 15) {
+    return "Nomor WhatsApp tidak valid.";
+  }
+  if (
+    !Number.isInteger(data.uniqueCode) ||
+    data.uniqueCode < UNIQUE_CODE_MIN ||
+    data.uniqueCode > UNIQUE_CODE_MAX
+  ) {
+    return "Kode unik tidak valid. Muat ulang halaman form.";
+  }
+  if (!Array.isArray(data.jerseys) || data.jerseys.length < 1) {
+    return "Pesanan jersey kosong.";
+  }
+  if (data.jerseys.length > MAX_JERSEYS) {
+    return `Maksimal ${MAX_JERSEYS} jersey per pesanan.`;
+  }
+  const jerseysOk = data.jerseys.every((j) => {
+    const sizes = j && Object.keys(SIZE_SETS).includes(j.category) ? SIZE_SETS[j.category] : [];
+    const backName = String((j && j.backName) || "").trim();
+    return (
+      sizes.includes(j && j.size) &&
+      backName.length >= 1 &&
+      backName.length <= 16 &&
+      /^\d{1,3}$/.test(String(j.backNumber || ""))
+    );
+  });
+  return jerseysOk ? "" : "Data size, nama, atau nomor punggung tidak valid.";
+}
+
+/** Jenis file dibaca dari isinya, bukan dari nama atau tipe kiriman browser. */
+function decodeProof_(base64Data) {
+  if (typeof base64Data !== "string" || !base64Data) return null;
+  if (base64Data.length > Math.ceil(MAX_PROOF_BYTES / 3) * 4) return null;
+
+  let bytes;
+  try {
+    bytes = Utilities.base64Decode(base64Data);
+  } catch (err) {
+    return null;
+  }
+  if (bytes.length > MAX_PROOF_BYTES) return null;
+
+  // Byte di Apps Script bertanda (-128..127), jadi dinormalkan dulu.
+  const head = bytes
+    .slice(0, 12)
+    .map((b) => String.fromCharCode(b & 0xff))
+    .join("");
+  const types = [
+    [head.indexOf("\xff\xd8\xff") === 0, "image/jpeg", "jpg"],
+    [head.indexOf("\x89PNG\r\n\x1a\n") === 0, "image/png", "png"],
+    [head.indexOf("RIFF") === 0 && head.slice(8, 12) === "WEBP", "image/webp", "webp"],
+    [head.indexOf("%PDF-") === 0, "application/pdf", "pdf"],
+  ];
+  const match = types.find((t) => t[0]);
+  return match ? { bytes: bytes, mimeType: match[1], extension: match[2] } : null;
+}
+
+function limit_(value, maxLength) {
+  return String(value === undefined || value === null ? "" : value).slice(0, maxLength);
 }
 
 /**
@@ -182,15 +267,15 @@ function getOrCreateSheet_(ss, name, headers) {
   return sheet;
 }
 
-function saveProofToDrive_(orderCode, buyerName, fileName, mimeType, base64Data) {
+function saveProofToDrive_(orderCode, buyerName, proof) {
   const folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);
   const folder = folders.hasNext()
     ? folders.next()
     : DriveApp.createFolder(DRIVE_FOLDER_NAME);
 
-  const bytes = Utilities.base64Decode(base64Data);
-  const safeName = `${orderCode}_${buyerName.replace(/[^\w\s-]/g, "").trim()}_${fileName}`;
-  const blob = Utilities.newBlob(bytes, mimeType, safeName);
+  const safeBuyer = String(buyerName).replace(/[^\w\s-]/g, "").trim();
+  const safeName = `${orderCode}_${safeBuyer}.${proof.extension}`;
+  const blob = Utilities.newBlob(proof.bytes, proof.mimeType, safeName);
   const file = folder.createFile(blob);
   // Sengaja tidak dibagikan ke publik. Agar panitia lain bisa membuka bukti
   // transfer, bagikan folder "Bukti Transfer Jersey AFC" ke akun mereka.
