@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pendaftaran Jersey AFC • Al Fatih Football Club</title>
-  <meta name="description" content="Rp 60.000/pcs, lengan pendek, ukuran dewasa dan anak, bebas pilih nama dan nomor punggung. Pesan sampai 31 Desember 2026." />
+  <meta name="description" content="Rp 60.000/pcs, lengan pendek atau panjang (+10 rb), ukuran dewasa sampai 4XL dan anak, bebas pilih nama dan nomor punggung. Pesan sampai 31 Desember 2026." />
   <link rel="canonical" href="https://berkahqiqah.github.io/form-kaos-afc/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="id_ID" />
   <meta property="og:site_name" content="Al Fatih Football Club" />
   <meta property="og:url" content="https://berkahqiqah.github.io/form-kaos-afc/" />
   <meta property="og:title" content="Pesan Jersey AFC 2027/2028 • Ayah &amp; Anak" />
-  <meta property="og:description" content="Rp 60.000/pcs, lengan pendek, ukuran dewasa dan anak, bebas pilih nama dan nomor punggung. Pesan sampai 31 Desember 2026." />
+  <meta property="og:description" content="Rp 60.000/pcs, lengan pendek atau panjang (+10 rb), ukuran dewasa sampai 4XL dan anak, bebas pilih nama dan nomor punggung. Pesan sampai 31 Desember 2026." />
   <meta property="og:image" content="https://berkahqiqah.github.io/form-kaos-afc/assets/share-jersey-afc.jpg?v=3" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
@@ -24,7 +24,7 @@
     href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div class="page-bg" aria-hidden="true"></div>
@@ -75,7 +75,7 @@
             <p class="bismillah">Bismillahirrahmanirrahim.. Untuk Ayah &amp; Anak!</p>
             <h1>PENDAFTARAN JERSEY AFC</h1>
             <p class="hero-subtitle">
-              Bagi para Ayah &amp; Santri yang ingin memesan Jersey Bola AFC (Lengan Pendek),
+              Bagi para Ayah &amp; Santri yang ingin memesan Jersey Bola AFC (lengan pendek atau panjang),
               silakan lengkapi data pesanan di bawah ini sebelum pendaftaran ditutup.
             </p>
           </div>
@@ -85,13 +85,14 @@
           <div class="meta-box meta-box-highlight">
             <span class="meta-label">Harga Jersey</span>
             <strong class="meta-value">Rp 60.000 <small>/ pcs</small></strong>
+            <span class="meta-note">Lengan panjang +10 rb, ukuran 4XL +20 rb</span>
             <span class="meta-note">Full di awal (tanpa DP) + kode unik 66</span>
           </div>
 
           <div class="meta-box">
             <span class="meta-label">Model &amp; Ukuran</span>
-            <strong class="meta-value">Lengan Pendek</strong>
-            <span class="meta-note">Dewasa (XS–XXL) &amp; Anak (S–XL)</span>
+            <strong class="meta-value">Lengan Pendek / Panjang</strong>
+            <span class="meta-note">Dewasa (XS–4XL) &amp; Anak (S–XL)</span>
           </div>
 
           <div class="meta-box countdown-box">
@@ -140,12 +141,39 @@
     </section>
 
     <div class="sheet-status-banner warn hidden" id="closedNotice" role="status">Pemesanan sudah ditutup. Mohon jangan transfer lagi. Silakan hubungi panitia bila ada pertanyaan.</div>
+    <details class="card revise-box" id="reviseBox">
+      <summary>Sudah pesan dan mau revisi?</summary>
+      <form id="reviseForm" novalidate>
+        <p>Anda bisa mengubah size, lengan, nama, dan nomor punggung sampai pendaftaran ditutup. Untuk menambah jersey, buat pesanan baru.</p>
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="reviseCode">Kode Order</label>
+            <input type="text" id="reviseCode" placeholder="AFC-ABC234" maxlength="10" autocomplete="off" autocapitalize="characters" />
+          </div>
+          <div class="field-group">
+            <label for="reviseWa">No WhatsApp saat Memesan</label>
+            <input type="tel" id="reviseWa" placeholder="081234567890" inputmode="tel" />
+          </div>
+        </div>
+        <p class="field-error" id="reviseError" role="alert"></p>
+        <button type="submit" class="btn-outline" id="reviseOpenBtn">Buka Pesanan</button>
+      </form>
+    </details>
+
+    <div class="revise-banner" id="reviseBanner">
+      <div>
+        <strong>Merevisi pesanan</strong>
+        <span id="reviseBannerText"></span>
+      </div>
+      <button type="button" class="btn-outline" id="reviseCancelBtn">Batal Revisi</button>
+    </div>
+
     <form id="orderForm" novalidate>
       <div class="layout-grid">
         <!-- LEFT COLUMN: FORM STEPS -->
         <div class="form-column">
           <!-- STEP 1: DATA PEMESAN -->
-          <section class="card" aria-labelledby="step1Title">
+          <section class="card hide-on-revise" aria-labelledby="step1Title">
             <div class="card-header">
               <span class="step-num">1</span>
               <div>
@@ -216,7 +244,7 @@
               <span class="step-num">2</span>
               <div>
                 <h2 id="step2Title">Detail Jersey, Size, Nama &amp; No Punggung</h2>
-                <p>Model <strong>Jersey Pendek Berkerah AFC</strong>. Tersedia ukuran Dewasa &amp; Anak, harga <strong>Rp 60.000 per pcs</strong>.</p>
+                <p>Jersey berkerah AFC, <strong>Rp 60.000 per pcs</strong> untuk lengan pendek. Lengan panjang tambah <strong>Rp 10.000</strong>, ukuran 4XL tambah <strong>Rp 20.000</strong>.</p>
               </div>
             </div>
 
@@ -224,7 +252,7 @@
               <!-- Dynamic jersey cards injected by app.js -->
             </div>
 
-            <button type="button" class="btn-add-jersey" id="addJerseyBtn">
+            <button type="button" class="btn-add-jersey hide-on-revise" id="addJerseyBtn">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <path d="M12 5v14M5 12h14" stroke-linecap="round" />
               </svg>
@@ -258,6 +286,7 @@
                       <tr><td>XXL</td><td>59 cm</td><td>78,5 cm</td></tr>
                     </tbody>
                   </table>
+                  <p class="chart-note">Untuk ukuran cm 3XL dan 4XL, tanyakan ke panitia.</p>
                 </div>
 
                 <div class="chart-table-wrap">
@@ -280,7 +309,7 @@
               </div>
             </details>
 
-            <div class="field-group" style="margin-top: 16px;">
+            <div class="field-group hide-on-revise" style="margin-top: 16px;">
               <label for="orderNotes">Catatan Tambahan <span class="opt">(Opsional)</span></label>
               <textarea
                 id="orderNotes"
@@ -292,18 +321,18 @@
           </section>
 
           <!-- STEP 3: PEMBAYARAN FULL & BUKTI TF -->
-          <section class="card" aria-labelledby="step3Title">
+          <section class="card" id="paymentStep" aria-labelledby="step3Title">
             <div class="card-header">
               <span class="step-num">3</span>
               <div>
                 <h2 id="step3Title">Pembayaran Full di Awal &amp; Bukti Transfer</h2>
-                <p>Harga <strong>Rp 60.000 / pcs</strong> — pembayaran <strong>full di awal (tidak ada DP)</strong> + <strong>kode unik 66</strong>. Transfer <strong>persis</strong> sesuai nominal di bawah.</p>
+                <p class="hide-on-revise">Pembayaran <strong>full di awal (tidak ada DP)</strong> + <strong>kode unik 66</strong>. Transfer <strong>persis</strong> sesuai nominal di bawah.</p>
               </div>
             </div>
 
             <div class="full-pay-banner">
               <div>
-                <span class="pay-badge">PEMBAYARAN FULL DI AWAL (TANPA DP) + KODE UNIK 66</span>
+                <span class="pay-badge" id="payBadge">PEMBAYARAN FULL DI AWAL (TANPA DP) + KODE UNIK 66</span>
                 <strong class="full-pay-price" id="optLunasPrice">Rp 60.066</strong>
                 <small id="fullPaySub">1 jersey × Rp 60.000 + kode unik transfer Rp 66 agar mudah diverifikasi panitia.</small>
               </div>
@@ -312,13 +341,13 @@
             <!-- REKENING BSI BILISTIWA GEDEBAGE -->
             <div class="bank-box">
               <div class="bank-info">
-                <span class="bank-label">Transfer Pembayaran Full ke Rekening:</span>
+                <span class="bank-label">Transfer ke Rekening:</span>
                 <div class="bank-name-row">
                   <strong>BSI — Bilistiwa Gedebage</strong>
                   <span class="bank-pill">Official AFC</span>
                 </div>
                 <p class="bank-acc">No. Rekening: <strong id="bankAccountText">500 000 6884</strong></p>
-                <p class="bank-nominal">Total Transfer (termasuk kode unik 66): <strong id="transferAmountText">Rp 60.066</strong></p>
+                <p class="bank-nominal"><span id="transferLabel">Total Transfer (termasuk kode unik 66)</span>: <strong id="transferAmountText">Rp 60.066</strong></p>
               </div>
               <div class="bank-actions">
                 <button type="button" class="btn-copy" id="copyAccBtn">
@@ -378,6 +407,8 @@
             </div>
           </section>
 
+          <div class="sheet-status-banner warn hidden" id="submitError" role="alert"></div>
+
           <div class="submit-bar-mobile">
             <button type="submit" class="btn-submit">
               <span>Kirim Pemesanan Jersey AFC</span>
@@ -416,8 +447,9 @@
                     </linearGradient>
                   </defs>
 
-                  <!-- Short-sleeve Jersey Silhouette -->
+                  <!-- Jersey Silhouette (lengan pendek / panjang diatur app.js) -->
                   <path
+                    id="jerseyOutline"
                     d="M112 38C124 46 140 50 160 50C180 50 196 46 208 38L238 46L300 96L271 148L238 126V322C238 328 233 332 227 332H93C87 332 82 328 82 322V126L49 148L20 96L82 46L112 38Z"
                     fill="url(#jerseyBody)"
                     stroke="#0A2214"
@@ -494,7 +526,7 @@
               </div>
 
               <div class="preview-specs">
-                <div><span>Model:</span> <strong>Lengan Pendek</strong></div>
+                <div><span>Model:</span> <strong id="previewSleeve">Lengan Pendek</strong></div>
                 <div><span>Ukuran:</span> <strong id="previewSizeBadge">L (Dewasa)</strong></div>
               </div>
             </div>
@@ -516,9 +548,10 @@
                   <strong id="sumUniqueCode">-</strong>
                 </div>
                 <div class="tot-row highlight">
-                  <span>Total Transfer (Full)</span>
+                  <span id="sumPayLabel">Total Transfer (Full)</span>
                   <strong id="sumPayNow">Rp 60.000</strong>
                 </div>
+                <div id="sumRevision"></div>
               </div>
 
               <button type="submit" class="btn-submit desktop-only">
@@ -527,7 +560,7 @@
                   <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </button>
-              <p class="submit-hint">
+              <p class="submit-hint hide-on-revise">
                 Setelah klik kirim, Anda mendapat struk pesanan dan tombol kirim otomatis ke WhatsApp panitia.
               </p>
             </div>
@@ -537,7 +570,7 @@
     </form>
 
     <footer class="footer">
-      <p>PO Jersey Bola AFC • Lengan Pendek • Rp 60.000 Full di Awal (+ Kode Unik 66) • BSI Bilistiwa Gedebage (500 000 6884) • Tutup 31 Desember 2026</p>
+      <p>PO Jersey Bola AFC • Rp 60.000 (Lengan Panjang +10 rb, 4XL +20 rb) Full di Awal (+ Kode Unik 66) • BSI Bilistiwa Gedebage (500 000 6884) • Tutup 31 Desember 2026</p>
     </footer>
   </main>
 
@@ -568,6 +601,7 @@
         <div class="modal-secondary-actions">
           <button type="button" class="btn-outline" id="copyReceiptBtn">Salin Ringkasan</button>
           <button type="button" class="btn-outline" id="printReceiptBtn">Cetak / Simpan PDF</button>
+          <button type="button" class="btn-outline hidden" id="reviseFromReceiptBtn">Revisi Pesanan</button>
           <button type="button" class="btn-outline" id="newOrderBtn">Buat Pesanan Baru</button>
         </div>
       </div>
@@ -588,6 +622,6 @@
   <!-- TOAST NOTIFICATION -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

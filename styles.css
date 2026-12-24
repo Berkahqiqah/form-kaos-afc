@@ -1522,3 +1522,62 @@ input.has-error {
     display: none !important;
   }
 }
+
+/* REVISI PESANAN */
+.revise-box summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.revise-box form {
+  margin-top: 14px;
+}
+
+.revise-box form > p:first-child {
+  margin-bottom: 14px;
+  font-size: 0.9rem;
+}
+
+.revise-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  border: 2px solid #17492b;
+  border-radius: 14px;
+  background: #f0f9f3;
+}
+
+.revise-banner strong,
+.revise-banner span {
+  display: block;
+}
+
+.is-revising .revise-banner {
+  display: flex;
+}
+
+.is-revising .hide-on-revise,
+.is-revising .revise-box {
+  display: none;
+}
+
+.revise-note,
+.chart-note {
+  margin: 10px 0;
+  font-size: 0.88rem;
+}
+
+.revise-box {
+  margin-bottom: 18px;
+}
+
+.pill-radio small {
+  margin-left: 4px;
+}
+
+.sleeve-badge {
+  white-space: nowrap;
+}

@@ -3,7 +3,10 @@
  * Ubah adminWhatsApp dan appsScriptUrl sesuai data panitia.
  */
 const CONFIG = {
+  // Harga harus sama dengan google-apps-script.gs.
   unitPrice: 60000,
+  longSleeveFee: 10000,
+  sizeFees: { "4XL": 20000 },
   // Kode unik tetap, sama untuk semua pesanan. Samakan dengan UNIQUE_CODE di
   // google-apps-script.gs dan teks "kode unik 66" di index.html.
   uniqueCode: 66,
@@ -17,9 +20,47 @@ const CONFIG = {
 };
 
 const SIZE_SETS = {
-  Dewasa: ["XS", "S", "M", "L", "XL", "XXL"],
+  Dewasa: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"],
   "Anak / Kids": ["Kids S", "Kids M", "Kids L", "Kids XL"],
 };
+
+const SHORT_SLEEVE = "Lengan Pendek";
+const LONG_SLEEVE = "Lengan Panjang";
+const JERSEY_OUTLINE = {
+  [SHORT_SLEEVE]:
+    "M112 38C124 46 140 50 160 50C180 50 196 46 208 38L238 46L300 96L271 148L238 126V322C238 328 233 332 227 332H93C87 332 82 328 82 322V126L49 148L20 96L82 46L112 38Z",
+  [LONG_SLEEVE]:
+    "M112 38C124 46 140 50 160 50C180 50 196 46 208 38L238 46L284 84L312 284L280 292L238 142V322C238 328 233 332 227 332H93C87 332 82 328 82 322V142L40 292L8 284L36 84L82 46L112 38Z",
+};
+
+function createJersey(id, category = "Dewasa") {
+  return {
+    id,
+    category,
+    size: category === "Dewasa" ? "L" : "Kids M",
+    sleeve: SHORT_SLEEVE,
+    backName: "",
+    backNumber: "",
+  };
+}
+
+function jerseyPrice(item) {
+  return (
+    CONFIG.unitPrice +
+    (item.sleeve === LONG_SLEEVE ? CONFIG.longSleeveFee : 0) +
+    (CONFIG.sizeFees[item.size] || 0)
+  );
+}
+
+function jerseyData(item) {
+  return {
+    category: item.category,
+    size: item.size,
+    sleeve: item.sleeve,
+    backName: item.backName,
+    backNumber: item.backNumber,
+  };
+}
 
 const DRAFT_KEY = "afc-order-draft";
 
@@ -70,15 +111,9 @@ function isClosed() {
 const state = {
   draft: loadDraft(),
   isRecorded: false,
-  jerseys: [
-    {
-      id: 1,
-      category: "Dewasa",
-      size: "L",
-      backName: "",
-      backNumber: "",
-    },
-  ],
+  jerseys: [createJersey(1)],
+  // Terisi selama pembeli merevisi pesanan yang sudah tercatat.
+  revision: null,
   nextId: 2,
   activePreviewId: 1,
   proofFile: null,
@@ -104,6 +139,25 @@ const els = {
   proofFileName: document.getElementById("proofFileName"),
   proofFileSize: document.getElementById("proofFileSize"),
   removeProofBtn: document.getElementById("removeProofBtn"),
+  jerseyOutline: document.getElementById("jerseyOutline"),
+  previewSleeve: document.getElementById("previewSleeve"),
+  reviseBox: document.getElementById("reviseBox"),
+  reviseForm: document.getElementById("reviseForm"),
+  reviseCode: document.getElementById("reviseCode"),
+  reviseWa: document.getElementById("reviseWa"),
+  reviseError: document.getElementById("reviseError"),
+  reviseOpenBtn: document.getElementById("reviseOpenBtn"),
+  reviseBanner: document.getElementById("reviseBanner"),
+  reviseBannerText: document.getElementById("reviseBannerText"),
+  reviseCancelBtn: document.getElementById("reviseCancelBtn"),
+  reviseFromReceiptBtn: document.getElementById("reviseFromReceiptBtn"),
+  paymentStep: document.getElementById("paymentStep"),
+  payBadge: document.getElementById("payBadge"),
+  transferLabel: document.getElementById("transferLabel"),
+  sumPayLabel: document.getElementById("sumPayLabel"),
+  sumRevision: document.getElementById("sumRevision"),
+  submitError: document.getElementById("submitError"),
+  modalTitle: document.getElementById("modalTitle"),
   svgPlayerName: document.getElementById("svgPlayerName"),
   svgPlayerNumber: document.getElementById("svgPlayerNumber"),
   previewItemLabel: document.getElementById("previewItemLabel"),
@@ -179,6 +233,8 @@ function initCountdown() {
     if (isClosed()) {
       clearInterval(timer);
       els.closedNotice.classList.remove("hidden");
+      els.reviseBox.classList.add("hidden");
+      els.reviseFromReceiptBtn.classList.add("hidden");
       updateSubmitButtons();
     }
   }
@@ -206,7 +262,7 @@ function renderJerseys() {
             data-action="select-size"
             data-size="${escapeHtml(size)}"
           >
-            ${escapeHtml(size)}
+            ${escapeHtml(size)}${CONFIG.sizeFees[size] ? ` <small>+${CONFIG.sizeFees[size] / 1000} rb</small>` : ""}
           </button>
         `
       )
@@ -216,14 +272,14 @@ function renderJerseys() {
       <div class="jersey-item-top">
         <div class="jersey-item-title">
           <span>Jersey #${index + 1}</span>
-          <span class="sleeve-badge">Lengan Pendek</span>
+          <span class="sleeve-badge">${formatRupiah(jerseyPrice(item))}</span>
         </div>
         <div class="jersey-actions">
           <button type="button" class="btn-mini" data-action="preview">
             ${isActive ? "Sedang Dipreview" : "Preview"}
           </button>
           ${
-            state.jerseys.length > 1
+            state.jerseys.length > 1 && !state.revision
               ? `<button type="button" class="btn-mini btn-mini-danger" data-action="remove">Hapus</button>`
               : ""
           }
@@ -247,6 +303,20 @@ function renderJerseys() {
       <div class="field-group">
         <label>Pilih Size <span class="req">*</span></label>
         <div class="size-chips">${sizeButtons}</div>
+      </div>
+
+      <div class="field-group">
+        <label>Model Lengan <span class="req">*</span></label>
+        <div class="pill-radio-group">
+          <label class="pill-radio">
+            <input type="radio" name="sleeve-${item.id}" value="${SHORT_SLEEVE}" ${item.sleeve === SHORT_SLEEVE ? "checked" : ""} />
+            <span>Lengan Pendek</span>
+          </label>
+          <label class="pill-radio">
+            <input type="radio" name="sleeve-${item.id}" value="${LONG_SLEEVE}" ${item.sleeve === LONG_SLEEVE ? "checked" : ""} />
+            <span>Lengan Panjang <small>+${CONFIG.longSleeveFee / 1000} rb</small></span>
+          </label>
+        </div>
       </div>
 
       <div class="field-row-2">
@@ -325,6 +395,16 @@ function renderJerseys() {
       });
     });
 
+    card.querySelectorAll(`input[name="sleeve-${item.id}"]`).forEach((radio) => {
+      radio.addEventListener("change", () => {
+        item.sleeve = radio.value;
+        state.activePreviewId = item.id;
+        renderJerseys();
+        updateLivePreview();
+        updatePricingAndSummary();
+      });
+    });
+
     card.querySelectorAll("input[data-field]").forEach((input) => {
       input.addEventListener("input", () => {
         const field = input.dataset.field;
@@ -376,6 +456,8 @@ function updateLivePreview() {
 
   els.previewItemLabel.textContent = `Jersey #${displayIdx} • ${item.category}`;
   els.previewSizeBadge.textContent = `${item.size} (${item.category})`;
+  els.previewSleeve.textContent = item.sleeve;
+  els.jerseyOutline.setAttribute("d", JERSEY_OUTLINE[item.sleeve]);
   els.svgPlayerName.textContent = cleanName;
   els.svgPlayerName.setAttribute("font-size", cleanName.length > 11 ? "25" : "34");
   els.svgPlayerNumber.textContent = cleanNum;
@@ -384,29 +466,55 @@ function updateLivePreview() {
 
 function calculateBilling() {
   const qty = state.jerseys.length;
-  const subtotal = qty * CONFIG.unitPrice;
-  const uniqueCode = CONFIG.uniqueCode;
-  const payNow = subtotal + uniqueCode;
+  const subtotal = state.jerseys.reduce((sum, item) => sum + jerseyPrice(item), 0);
+  // Pesanan lama bisa memakai kode unik lain, jadi revisi mengikuti kode aslinya.
+  const uniqueCode = state.revision ? state.revision.uniqueCode : CONFIG.uniqueCode;
+  const total = subtotal + uniqueCode;
+  const paid = state.revision ? state.revision.paid : 0;
 
   return {
     qty,
     subtotal,
+    extra: subtotal - qty * CONFIG.unitPrice,
     uniqueCode,
-    payNow,
+    total,
+    paid,
+    payNow: Math.max(0, total - paid),
+    overpaid: Math.max(0, paid - total),
   };
+}
+
+function describeSubtotal(bill) {
+  const base = `${bill.qty} jersey × ${formatRupiah(CONFIG.unitPrice)}`;
+  return bill.extra ? `${base} + tambahan ${formatRupiah(bill.extra)}` : base;
 }
 
 function updatePricingAndSummary() {
   const bill = calculateBilling();
 
   els.optLunasPrice.textContent = formatRupiah(bill.payNow);
-  els.fullPaySub.textContent = `${bill.qty} jersey × ${formatRupiah(CONFIG.unitPrice)} (${formatRupiah(bill.subtotal)}) + kode unik Rp ${bill.uniqueCode}.`;
+  if (state.revision) {
+    els.payBadge.textContent = "TRANSFER SELISIH REVISI";
+    els.transferLabel.textContent = "Transfer selisih";
+    els.fullPaySub.textContent = `Total baru ${formatRupiah(bill.total)}, sudah ditransfer ${formatRupiah(bill.paid)}.`;
+  } else {
+    els.payBadge.textContent = `PEMBAYARAN FULL DI AWAL (TANPA DP) + KODE UNIK ${bill.uniqueCode}`;
+    els.transferLabel.textContent = `Total Transfer (termasuk kode unik ${bill.uniqueCode})`;
+    els.fullPaySub.textContent = `${describeSubtotal(bill)} + kode unik Rp ${bill.uniqueCode}.`;
+  }
+  // Revisi tanpa kenaikan harga tidak perlu transfer lagi.
+  els.paymentStep.classList.toggle("hidden", Boolean(state.revision) && bill.payNow === 0);
+  els.sumPayLabel.textContent = state.revision ? "Total Pesanan Baru" : "Total Transfer (Full)";
+  els.sumRevision.innerHTML = state.revision
+    ? `<div class="tot-row"><span>Sudah Ditransfer</span><strong>${formatRupiah(bill.paid)}</strong></div>
+       <div class="tot-row highlight"><span>${bill.overpaid ? "Lebih Bayar" : "Selisih yang Ditransfer"}</span><strong>${formatRupiah(bill.overpaid || bill.payNow)}</strong></div>`
+    : "";
 
   els.transferAmountText.textContent = formatRupiah(bill.payNow);
   els.qrisAmountText.textContent = formatRupiah(bill.payNow);
   els.sumQty.textContent = String(bill.qty);
   els.sumSubtotal.textContent = formatRupiah(bill.subtotal);
-  els.sumPayNow.textContent = formatRupiah(bill.payNow);
+  els.sumPayNow.textContent = formatRupiah(bill.total);
   els.sumUniqueCode.textContent = `+ ${formatRupiah(bill.uniqueCode)}`;
 
   els.summaryList.innerHTML = state.jerseys
@@ -416,9 +524,9 @@ function updatePricingAndSummary() {
       return `
         <li>
           <span>
-            <strong>#${idx + 1} ${escapeHtml(item.size)}</strong> • ${escapeHtml(namePreview)} (#${escapeHtml(numPreview)})
+            <strong>#${idx + 1} ${escapeHtml(item.size)}${item.sleeve === LONG_SLEEVE ? " Panjang" : ""}</strong> • ${escapeHtml(namePreview)} (#${escapeHtml(numPreview)})
           </span>
-          <strong>${formatRupiah(CONFIG.unitPrice)}</strong>
+          <strong>${formatRupiah(jerseyPrice(item))}</strong>
         </li>
       `;
     })
@@ -500,7 +608,9 @@ function validateForm() {
   let firstInvalid = null;
 
   const buyerName = document.getElementById("buyerName");
-  if (!buyerName.value.trim()) {
+  if (state.revision) {
+    clearFieldError("buyerName");
+  } else if (!buyerName.value.trim()) {
     setFieldError("buyerName", "Nama pemesan wajib diisi.");
     firstInvalid = firstInvalid || buyerName;
   } else {
@@ -509,7 +619,7 @@ function validateForm() {
 
   const buyerWa = document.getElementById("buyerWa");
   const waDigits = buyerWa.value.replace(/\D/g, "");
-  if (waDigits.length < 9) {
+  if (!state.revision && waDigits.length < 9) {
     setFieldError("buyerWa", "Masukkan nomor WhatsApp aktif yang valid.");
     firstInvalid = firstInvalid || buyerWa;
   } else {
@@ -535,7 +645,7 @@ function validateForm() {
     }
   });
 
-  if (!state.proofFile) {
+  if (!state.proofFile && calculateBilling().payNow > 0) {
     setFieldError("transferProof", "Bukti transfer / pembayaran QRIS wajib diupload.");
     firstInvalid = firstInvalid || els.uploadZone;
   } else {
@@ -557,9 +667,10 @@ function setSubmittingState(loading) {
 
 function updateSubmitButtons() {
   // Struk pesanan yang sudah tercatat tetap bisa dibuka setelah PO ditutup.
-  const closed = isClosed() && !state.isRecorded;
+  const closed = isClosed() && (!state.isRecorded || Boolean(state.revision));
   let label = "Kirim Pemesanan Jersey AFC";
-  if (state.isSubmitting) label = "Mengirim Pesanan...";
+  if (state.revision && !closed) label = state.isSubmitting ? "Menyimpan Revisi..." : "Simpan Revisi Pesanan";
+  else if (state.isSubmitting) label = "Mengirim Pesanan...";
   else if (state.isRecorded) label = "Lihat Struk Pesanan";
   else if (closed) label = "Pemesanan Sudah Ditutup";
 
@@ -575,7 +686,7 @@ function startNewOrder() {
   state.draft = loadDraft();
   state.isRecorded = false;
   state.lastReceiptText = "";
-  const first = { id: state.nextId++, category: "Dewasa", size: "L", backName: "", backNumber: "" };
+  const first = createJersey(state.nextId++);
   state.jerseys = [first];
   state.activePreviewId = first.id;
   els.form.reset();
@@ -586,6 +697,195 @@ function startNewOrder() {
   updateSubmitButtons();
   els.receiptModal.classList.add("hidden");
   els.form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* REVISI PESANAN */
+async function openRevision() {
+  const orderCode = els.reviseCode.value.trim().toUpperCase();
+  const buyerWa = els.reviseWa.value.trim();
+  const fail = (message) => {
+    els.reviseError.textContent = message;
+    els.reviseBox.open = true;
+  };
+
+  if (state.isSubmitting || els.reviseOpenBtn.disabled) return;
+  if (!/^AFC-[A-Z0-9]{6}$/.test(orderCode)) return fail("Kode order harus seperti AFC-ABC234. Lihat di struk pesanan.");
+  if (buyerWa.replace(/\D/g, "").length < 9) return fail("Isi nomor WhatsApp yang dipakai saat memesan.");
+
+  els.reviseError.textContent = "";
+  els.reviseOpenBtn.disabled = true;
+  els.reviseOpenBtn.textContent = "Mencari Pesanan...";
+  try {
+    const result = await submitToGoogleSheet({ action: "lookup", orderCode, buyerWa });
+    if (!result.ok || !Array.isArray(result.jerseys)) {
+      return fail(result.error || "Pesanan belum bisa dibuka. Coba lagi.");
+    }
+    startRevision(result, buyerWa);
+  } catch {
+    fail("Pesanan belum bisa dibuka. Periksa koneksi internet, lalu coba lagi.");
+  } finally {
+    els.reviseOpenBtn.disabled = false;
+    els.reviseOpenBtn.textContent = "Buka Pesanan";
+  }
+}
+
+function startRevision(order, buyerWa) {
+  if (state.revision) endRevision();
+  state.revision = {
+    orderCode: order.orderCode,
+    buyerName: order.buyerName,
+    buyerWa,
+    uniqueCode: order.uniqueCode,
+    paid: order.paid,
+    number: order.revision,
+    original: JSON.stringify(order.jerseys.map(jerseyData)),
+    // Isian pesanan baru yang belum dikirim dikembalikan setelah revisi selesai.
+    stash: { jerseys: state.jerseys, activePreviewId: state.activePreviewId, proofFile: state.proofFile },
+  };
+  state.jerseys = order.jerseys.map((j) => ({ ...jerseyData(j), id: state.nextId++ }));
+  state.activePreviewId = state.jerseys[0].id;
+  clearProofFile();
+  els.reviseBannerText.textContent = `${order.orderCode} atas nama ${order.buyerName}`;
+  els.receiptModal.classList.add("hidden");
+  refreshOrderView();
+  els.reviseBanner.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function endRevision() {
+  const { stash } = state.revision;
+  state.revision = null;
+  state.jerseys = stash.jerseys;
+  state.activePreviewId = stash.activePreviewId;
+  clearProofFile();
+  if (stash.proofFile) handleProofFile(stash.proofFile);
+  refreshOrderView();
+}
+
+function refreshOrderView() {
+  document.body.classList.toggle("is-revising", Boolean(state.revision));
+  els.submitError.classList.add("hidden");
+  clearFieldError("transferProof");
+  renderJerseys();
+  updateLivePreview();
+  updatePricingAndSummary();
+  updateSubmitButtons();
+}
+
+async function handleRevisionSubmit() {
+  if (state.isSubmitting) return;
+  const revision = state.revision;
+  const jerseys = state.jerseys.map(jerseyData);
+  if (JSON.stringify(jerseys) === revision.original) {
+    showToast("Belum ada data jersey yang diubah.");
+    return;
+  }
+
+  const bill = calculateBilling();
+  const showError = (message) => {
+    els.submitError.textContent = message;
+    els.submitError.classList.remove("hidden");
+    els.submitError.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  els.submitError.classList.add("hidden");
+  setSubmittingState(true);
+  let result;
+  try {
+    let proofBase64 = "";
+    if (bill.payNow > 0) {
+      const dataUrl = state.proofDataUrl || (await readFileAsDataUrl(state.proofFile));
+      proofBase64 = dataUrl.split(",")[1] || "";
+    }
+    result = await submitToGoogleSheet({
+      action: "revise",
+      orderCode: revision.orderCode,
+      buyerWa: revision.buyerWa,
+      baseRevision: revision.number,
+      jerseys,
+      additionalTransfer: bill.payNow,
+      proofBase64,
+    });
+  } catch {
+    showError("Revisi belum tersimpan karena koneksi terputus. Tekan Simpan Revisi sekali lagi.");
+    return;
+  } finally {
+    setSubmittingState(false);
+  }
+  if (!result.ok) {
+    showError(`Revisi belum tersimpan. ${result.error || "Coba lagi."}`);
+    return;
+  }
+
+  if (state.isRecorded && revision.orderCode === state.draft.orderCode) {
+    // Pesanan yang barusan dikirim dari halaman ini: tampilkan data terbarunya.
+    revision.stash.jerseys = state.jerseys;
+    revision.stash.activePreviewId = state.activePreviewId;
+  }
+  showRevisionReceipt(revision, jerseys, bill, result);
+  endRevision();
+}
+
+function showRevisionReceipt(revision, jerseys, bill, result) {
+  const overpaidNote = result.overpaid
+    ? `Lebih bayar ${formatRupiah(result.overpaid)}. Hubungi panitia untuk pengembaliannya.`
+    : "";
+  els.modalTitle.textContent = "Revisi Tersimpan";
+  els.receiptCode.textContent = revision.orderCode;
+  els.receiptBody.innerHTML = `
+    <div class="sheet-status-banner ok">Revisi ke-${Number(result.revision)} sudah tersimpan di Spreadsheet panitia.</div>
+    <div class="receipt-box">
+      <h4>Rincian Jersey Terbaru (${jerseys.length} Pcs)</h4>
+      ${jerseyReceiptRows(jerseys)}
+    </div>
+    <div class="receipt-box">
+      <h4>Pembayaran</h4>
+      <div class="receipt-row"><span>Total Pesanan Baru</span><strong>${formatRupiah(result.total)}</strong></div>
+      ${bill.payNow ? `<div class="receipt-row"><span>Transfer Selisih</span><strong>${formatRupiah(bill.payNow)}</strong></div>` : ""}
+      <div class="receipt-row"><span>Sudah Ditransfer</span><strong>${formatRupiah(result.paid)}</strong></div>
+      ${overpaidNote ? `<div class="receipt-row"><span>${overpaidNote}</span></div>` : ""}
+    </div>
+  `;
+  setReceiptText([
+    `*REVISI PESANAN JERSEY AFC* (${revision.orderCode})`,
+    `Nama: ${revision.buyerName}`,
+    `Revisi ke-${result.revision}`,
+    ``,
+    `*Detail Jersey Terbaru (${jerseys.length} pcs):*`,
+    ...jerseyTextLines(jerseys),
+    ``,
+    `Total Pesanan Baru: ${formatRupiah(result.total)}`,
+    bill.payNow ? `Transfer Selisih: ${formatRupiah(bill.payNow)} (bukti sudah terupload)` : null,
+    result.overpaid ? `Lebih bayar: ${formatRupiah(result.overpaid)}. Mohon info pengembaliannya.` : null,
+  ]);
+  els.newOrderBtn.classList.add("hidden");
+  els.receiptModal.classList.remove("hidden");
+}
+
+function jerseyReceiptRows(jerseys) {
+  return jerseys
+    .map(
+      (item, idx) => `
+      <div class="receipt-row">
+        <span>Jersey #${idx + 1} (${escapeHtml(item.category)} • ${escapeHtml(item.sleeve)} • ${formatRupiah(jerseyPrice(item))})</span>
+        <strong>${escapeHtml(item.size)} • ${escapeHtml(item.backName)} #${escapeHtml(item.backNumber)}</strong>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function jerseyTextLines(jerseys) {
+  return jerseys.map(
+    (j, i) =>
+      `${i + 1}. ${j.category} | Size ${j.size} | ${j.sleeve} | Nama: ${j.backName} | No: ${j.backNumber} | ${formatRupiah(jerseyPrice(j))}`
+  );
+}
+
+function setReceiptText(lines) {
+  state.lastReceiptText = lines.filter((x) => x !== null).join("\n");
+  const encodedText = encodeURIComponent(state.lastReceiptText);
+  els.sendWaBtn.href = CONFIG.adminWhatsApp
+    ? `https://wa.me/${CONFIG.adminWhatsApp}?text=${encodedText}`
+    : `https://wa.me/?text=${encodedText}`;
 }
 
 async function submitToGoogleSheet(payload) {
@@ -637,12 +937,7 @@ async function handleOrderSubmit() {
         buyerWa,
         buyerGroup,
         orderNotes,
-        jerseys: state.jerseys.map((j) => ({
-          category: j.category,
-          size: j.size,
-          backName: j.backName,
-          backNumber: j.backNumber,
-        })),
+        jerseys: state.jerseys.map(jerseyData),
         subtotal: bill.subtotal,
         uniqueCode: bill.uniqueCode,
         totalTransfer: bill.payNow,
@@ -668,20 +963,13 @@ async function handleOrderSubmit() {
     }
   }
 
-  const jerseyHtml = state.jerseys
-    .map(
-      (item, idx) => `
-      <div class="receipt-row">
-        <span>Jersey #${idx + 1} (${escapeHtml(item.category)} • Lengan Pendek)</span>
-        <strong>${escapeHtml(item.size)} • ${escapeHtml(item.backName)} #${escapeHtml(item.backNumber)}</strong>
-      </div>
-    `
-    )
-    .join("");
-
+  els.modalTitle.textContent = "Pesanan Siap Dikirim!";
+  els.newOrderBtn.classList.remove("hidden");
+  els.reviseFromReceiptBtn.classList.toggle("hidden", !state.isRecorded || isClosed());
   els.receiptCode.textContent = orderCode;
   els.receiptBody.innerHTML = `
     ${sheetStatusHtml}
+    ${state.isRecorded ? `<p class="revise-note">Simpan kode order <strong>${orderCode}</strong>. Kode ini dan nomor WhatsApp Anda dibutuhkan kalau mau merevisi pesanan.</p>` : ""}
     <div class="receipt-box">
       <h4>Data Pemesan</h4>
       <div class="receipt-row"><span>Nama</span><strong>${escapeHtml(buyerName)}</strong></div>
@@ -692,14 +980,14 @@ async function handleOrderSubmit() {
 
     <div class="receipt-box">
       <h4>Rincian Jersey (${bill.qty} Pcs)</h4>
-      ${jerseyHtml}
+      ${jerseyReceiptRows(state.jerseys)}
       ${orderNotes ? `<div class="receipt-row"><span>Catatan</span><strong>${escapeHtml(orderNotes)}</strong></div>` : ""}
     </div>
 
     <div class="receipt-box">
       <h4>Pembayaran (${escapeHtml(CONFIG.bankName)} / QRIS)</h4>
       <div class="receipt-row"><span>No. Rekening</span><strong>${escapeHtml(CONFIG.bankAccountNumber)}</strong></div>
-      <div class="receipt-row"><span>Subtotal (${bill.qty} × ${formatRupiah(CONFIG.unitPrice)})</span><strong>${formatRupiah(bill.subtotal)}</strong></div>
+      <div class="receipt-row"><span>Subtotal (${describeSubtotal(bill)})</span><strong>${formatRupiah(bill.subtotal)}</strong></div>
       <div class="receipt-row"><span>Kode Unik Transfer</span><strong>+ Rp ${bill.uniqueCode}</strong></div>
       <div class="receipt-row"><span>Total Transfer (Full)</span><strong>${formatRupiah(bill.payNow)}</strong></div>
       <div class="receipt-row">
@@ -709,16 +997,14 @@ async function handleOrderSubmit() {
     </div>
   `;
 
-  const lines = [
+  setReceiptText([
     `*PENDAFTARAN JERSEY AFC* (${orderCode})`,
     `Nama: ${buyerName} (${buyerRole})`,
     `No WA: ${buyerWa}`,
     buyerGroup ? `Kelas/Kelompok: ${buyerGroup}` : null,
     ``,
-    `*Detail Jersey (${bill.qty} pcs • Lengan Pendek):*`,
-    ...state.jerseys.map(
-      (j, i) => `${i + 1}. ${j.category} | Size ${j.size} | Nama: ${j.backName} | No: ${j.backNumber}`
-    ),
+    `*Detail Jersey (${bill.qty} pcs):*`,
+    ...jerseyTextLines(state.jerseys),
     orderNotes ? `Catatan: ${orderNotes}` : null,
     ``,
     `*Pembayaran (${CONFIG.bankName} — ${CONFIG.bankAccountNumber} / QRIS):*`,
@@ -728,14 +1014,7 @@ async function handleOrderSubmit() {
     proofStored
       ? `Bukti TF: sudah terupload ke panitia (${state.proofFile.name})`
       : `_Bukti TF (${state.proofFile.name}) siap saya lampirkan di chat ini._`,
-  ].filter((x) => x !== null);
-
-  state.lastReceiptText = lines.join("\n");
-  const encodedText = encodeURIComponent(state.lastReceiptText);
-  const waTarget = CONFIG.adminWhatsApp
-    ? `https://wa.me/${CONFIG.adminWhatsApp}?text=${encodedText}`
-    : `https://wa.me/?text=${encodedText}`;
-  els.sendWaBtn.href = waTarget;
+  ]);
 
   els.receiptModal.classList.remove("hidden");
 }
@@ -766,13 +1045,7 @@ function initEvents() {
   });
 
   els.addJerseyBtn.addEventListener("click", () => {
-    const newItem = {
-      id: state.nextId++,
-      category: "Anak / Kids",
-      size: "Kids M",
-      backName: "",
-      backNumber: "",
-    };
+    const newItem = createJersey(state.nextId++, "Anak / Kids");
     state.jerseys.push(newItem);
     state.activePreviewId = newItem.id;
     renderJerseys();
@@ -834,6 +1107,11 @@ function initEvents() {
 
   els.form.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (state.revision) {
+      if (isClosed()) updateSubmitButtons();
+      else if (validateForm()) handleRevisionSubmit();
+      return;
+    }
     if (state.isRecorded) {
       els.receiptModal.classList.remove("hidden");
       return;
@@ -845,6 +1123,24 @@ function initEvents() {
     }
     if (!validateForm()) return;
     handleOrderSubmit();
+  });
+
+  els.reviseForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    openRevision();
+  });
+
+  els.reviseCancelBtn.addEventListener("click", () => {
+    if (!state.isSubmitting) endRevision();
+  });
+
+  els.reviseFromReceiptBtn.addEventListener("click", () => {
+    els.reviseCode.value = els.receiptCode.textContent;
+    els.receiptModal.classList.add("hidden");
+    els.reviseBox.open = true;
+    els.reviseBox.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!els.reviseWa.value) els.reviseWa.value = document.getElementById("buyerWa").value;
+    openRevision();
   });
 
   els.closeModalBtn.addEventListener("click", () => {
